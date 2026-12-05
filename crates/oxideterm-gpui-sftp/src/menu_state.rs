@@ -454,9 +454,9 @@ pub fn sftp_terminal_drop_conflict_resolution(
     action: oxideterm_settings::ConflictAction,
 ) -> SftpConflictResolution {
     match action {
-        // A terminal drop has no visible SFTP dialog to ask through; keep both
-        // files instead of silently overwriting the destination.
-        oxideterm_settings::ConflictAction::Ask => SftpConflictResolution::Rename,
+        // A terminal drop has no visible SFTP dialog to ask through; default to
+        // overwriting the destination instead of creating renamed duplicates.
+        oxideterm_settings::ConflictAction::Ask => SftpConflictResolution::Overwrite,
         other => sftp_conflict_resolution_from_settings(other),
     }
 }

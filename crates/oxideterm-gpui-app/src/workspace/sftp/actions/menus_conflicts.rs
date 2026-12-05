@@ -402,10 +402,10 @@ mod tests {
     }
 
     #[test]
-    fn terminal_drop_ask_keeps_both_files() {
+    fn terminal_drop_ask_overwrites_existing_files() {
         assert_eq!(
             sftp_terminal_drop_conflict_resolution(oxideterm_settings::ConflictAction::Ask),
-            SftpConflictResolution::Rename
+            SftpConflictResolution::Overwrite
         );
         assert_eq!(
             sftp_terminal_drop_conflict_resolution(oxideterm_settings::ConflictAction::Overwrite),

@@ -389,8 +389,8 @@ pub enum FrostedGlassMode {
 #[derive(Clone, Copy, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum ConflictAction {
-    #[default]
     Ask,
+    #[default]
     Overwrite,
     Skip,
     Rename,

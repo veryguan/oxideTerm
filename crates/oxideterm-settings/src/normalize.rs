@@ -1102,7 +1102,7 @@ pub fn sanitize_settings_value(raw: Value) -> Result<SanitizedSettings> {
         &mut settings,
         &["sftp", "conflictAction"],
         &["ask", "overwrite", "skip", "rename"],
-        "ask",
+        "overwrite",
         &mut validation_warnings,
     );
     sanitize_enum(

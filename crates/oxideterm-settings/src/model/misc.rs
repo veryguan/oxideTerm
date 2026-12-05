@@ -81,7 +81,7 @@ impl Default for SftpSettings {
             directory_parallelism: 4,
             speed_limit_enabled: false,
             speed_limit_kbps: 0,
-            conflict_action: ConflictAction::Ask,
+            conflict_action: ConflictAction::Overwrite,
             extra: ExtraFields::new(),
         }
     }
