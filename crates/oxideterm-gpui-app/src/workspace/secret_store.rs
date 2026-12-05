@@ -1,7 +1,10 @@
 use std::{collections::HashMap, sync::{Arc, LazyLock}};
 
 use anyhow::{Context, Result, anyhow};
-use oxideterm_portable_runtime::keystore as portable_keystore;
+use oxideterm_portable_runtime::{
+    is_portable_mode,
+    keystore::{self as portable_keystore, PortableKeystoreError},
+};
 use oxideterm_secret_store::NativeSecretStore;
 use parking_lot::RwLock;
 use regex::Regex;
@@ -39,12 +42,12 @@ impl WorkspaceSecretStore {
         if value.is_empty() {
             return self.delete_provider_key(account);
         }
-        if portable_keystore::is_portable_keystore_mode() {
+        if is_portable_mode().context("failed to detect portable runtime mode")? {
             portable_keystore::store_secret(&self.service, account, value.as_str())
                 .map_err(|error| anyhow!("failed to store portable secret: {error}"))?;
         } else {
             NativeSecretStore::new(&self.service)
-                .set(account, value.as_str())
+                .store(account, value.as_str())
                 .context("failed to store secret in native keychain")?;
         }
         self.cache.write().insert(account.to_string(), value);
@@ -58,15 +61,16 @@ impl WorkspaceSecretStore {
         if let Some(cached) = self.cache.read().get(account) {
             return Ok(Some(Zeroizing::new(cached.to_string())));
         }
-        let secret = if portable_keystore::is_portable_keystore_mode() {
-            portable_keystore::get_secret(&self.service, account)
-                .map_err(|error| anyhow!("failed to read portable secret: {error}"))?
-                .map(Zeroizing::new)
+        let secret = if is_portable_mode().context("failed to detect portable runtime mode")? {
+            match portable_keystore::get_secret(&self.service, account) {
+                Ok(secret) => Some(secret),
+                Err(PortableKeystoreError::NotFound(_)) => None,
+                Err(error) => return Err(anyhow!("failed to read portable secret: {error}")),
+            }
         } else {
             NativeSecretStore::new(&self.service)
                 .get(account)
                 .context("failed to read secret from native keychain")?
-                .map(Zeroizing::new)
         };
         if let Some(secret) = secret.as_ref() {
             self.cache
@@ -90,7 +94,7 @@ impl WorkspaceSecretStore {
     }
 
     pub(in crate::workspace) fn delete_provider_key(&self, account: &str) -> Result<()> {
-        if portable_keystore::is_portable_keystore_mode() {
+        if is_portable_mode().context("failed to detect portable runtime mode")? {
             portable_keystore::delete_secret(&self.service, account)
                 .map_err(|error| anyhow!("failed to delete portable secret: {error}"))?;
         } else {
@@ -106,10 +110,13 @@ impl WorkspaceSecretStore {
         if self.cache.read().contains_key(account) {
             return true;
         }
-        self.get_provider_key(account)
-            .ok()
-            .flatten()
-            .is_some()
+        if is_portable_mode().unwrap_or(false) {
+            portable_keystore::secret_exists(&self.service, account).unwrap_or(false)
+        } else {
+            NativeSecretStore::new(&self.service)
+                .exists(account)
+                .unwrap_or(false)
+        }
     }
 
     pub(in crate::workspace) fn register_sync_account(&self, _account: &str) -> Result<()> {

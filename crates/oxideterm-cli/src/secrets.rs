@@ -8,7 +8,7 @@ use std::{
 
 use oxideterm_audit::{AuditCategory, AuditContext, AuditEvidence, AuditOperation, AuditOutcome};
 use oxideterm_connections::{ConnectionStore, SaveConnectionRequest, SavedAuth, SecretString};
-use oxideterm_portable_runtime::keystore as portable_keystore;
+use oxideterm_portable_runtime::{is_portable_mode, keystore as portable_keystore};
 use oxideterm_secret_store::NativeSecretStore;
 use serde::{Deserialize, Serialize};
 use zeroize::Zeroizing;
@@ -295,18 +295,17 @@ fn set_imported_secret(args: SecretsSetArgs, value: Zeroizing<String>) -> CliRes
     result
 }
 
+fn portable_mode(json: bool) -> CliResult<bool> {
+    is_portable_mode().map_err(|error| runtime_error(error.to_string(), json))
+}
+
 fn has_plugin_secret(account_id: &str) -> bool {
-    if portable_keystore::is_portable_keystore_mode() {
-        portable_keystore::get_secret(PLUGIN_SECRET_SERVICE, account_id)
-            .ok()
-            .flatten()
-            .is_some()
+    if is_portable_mode().unwrap_or(false) {
+        portable_keystore::secret_exists(PLUGIN_SECRET_SERVICE, account_id).unwrap_or(false)
     } else {
         NativeSecretStore::new(PLUGIN_SECRET_SERVICE)
-            .get(account_id)
-            .ok()
-            .flatten()
-            .is_some()
+            .exists(account_id)
+            .unwrap_or(false)
     }
 }
 
@@ -314,18 +313,18 @@ fn store_plugin_secret(account_id: &str, value: Zeroizing<String>, json: bool) -
     if value.is_empty() {
         return delete_plugin_secret(account_id, json);
     }
-    if portable_keystore::is_portable_keystore_mode() {
+    if portable_mode(json)? {
         portable_keystore::store_secret(PLUGIN_SECRET_SERVICE, account_id, value.as_str())
             .map_err(|error| runtime_error(error.to_string(), json))
     } else {
         NativeSecretStore::new(PLUGIN_SECRET_SERVICE)
-            .set(account_id, value.as_str())
+            .store(account_id, value.as_str())
             .map_err(|error| runtime_error(error.to_string(), json))
     }
 }
 
 fn delete_plugin_secret(account_id: &str, json: bool) -> CliResult<()> {
-    if portable_keystore::is_portable_keystore_mode() {
+    if portable_mode(json)? {
         portable_keystore::delete_secret(PLUGIN_SECRET_SERVICE, account_id)
             .map_err(|error| runtime_error(error.to_string(), json))
     } else {
