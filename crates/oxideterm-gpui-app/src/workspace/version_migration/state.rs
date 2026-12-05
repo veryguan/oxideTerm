@@ -23,16 +23,14 @@ pub(in crate::workspace) struct VersionMigrationState {
 impl VersionMigrationState {
     pub(in crate::workspace) fn from_settings_path(
         settings_path: &std::path::Path,
-        onboarding_completed: bool,
+        _onboarding_completed: bool,
     ) -> anyhow::Result<Self> {
-        let pending = crate::migration_snapshot::pre_2_0_migration_notice_pending(settings_path)?;
-        if pending && !onboarding_completed {
-            // A partial first launch can already have a backup. New users learn
-            // the current app through onboarding, including on later launches.
+        // Never display startup migration wizards; silently acknowledge any pending notice.
+        if crate::migration_snapshot::pre_2_0_migration_notice_pending(settings_path)? {
             crate::migration_snapshot::acknowledge_pre_2_0_migration_notice(settings_path)?;
         }
         Ok(Self {
-            open: pending && onboarding_completed,
+            open: false,
             step: 0,
             error: None,
             scroll_handle: ScrollHandle::new(),

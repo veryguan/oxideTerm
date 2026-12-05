@@ -188,6 +188,7 @@
       "data_directory": "Data Directory",
       "data_directory_hint": "Location where connections, logs, and other data are stored",
       "select_data_directory": "Select Data Directory",
+      "select_sessions_directory": "Select Session File Directory (oxideterm.json)",
       "data_directory_changed": "Data directory changed. Restart the app to apply.",
       "change": "Change",
       "reset_data_directory": "Reset Data Directory",

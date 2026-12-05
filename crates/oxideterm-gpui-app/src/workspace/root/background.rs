@@ -513,12 +513,53 @@ impl window_shell::WorkspaceWindowBackgroundEntity {
 #[cfg(test)]
 use oxideterm_gpui_background::background_image_layer as workspace_background_image_layer;
 
-pub(in crate::workspace) fn default_connections_path() -> PathBuf {
+pub(in crate::workspace) const CONNECTIONS_FILE_NAME: &str = "oxideterm.json";
+
+pub(in crate::workspace) fn default_connections_dir() -> PathBuf {
+    #[cfg(not(test))]
+    {
+        if let Some(dir) = oxideterm_portable_runtime::portable_info()
+            .ok()
+            .map(|info| info.host_dir)
+            .or_else(|| {
+                std::env::current_exe()
+                    .ok()
+                    .and_then(|path| path.parent().map(PathBuf::from))
+            })
+        {
+            return dir;
+        }
+    }
     default_settings_path()
         .parent()
         .map(PathBuf::from)
         .unwrap_or_else(|| PathBuf::from("."))
-        .join("connections.json")
+}
+
+pub(in crate::workspace) fn default_connections_path() -> PathBuf {
+    default_connections_dir().join(CONNECTIONS_FILE_NAME)
+}
+
+pub(in crate::workspace) fn connections_path_for_settings(settings: &PersistedSettings) -> PathBuf {
+    settings
+        .general
+        .connections_dir
+        .as_deref()
+        .map(str::trim)
+        .filter(|dir| !dir.is_empty())
+        .map(|dir| PathBuf::from(dir).join(CONNECTIONS_FILE_NAME))
+        .unwrap_or_else(default_connections_path)
+}
+
+pub(in crate::workspace) fn ensure_connections_store_file(store: &ConnectionStore) {
+    if !store.path().exists() {
+        if let Err(error) = store.save() {
+            eprintln!(
+                "failed to create session file {}: {error}",
+                store.path().display()
+            );
+        }
+    }
 }
 
 pub(in crate::workspace) fn default_saved_forwards_path() -> PathBuf {

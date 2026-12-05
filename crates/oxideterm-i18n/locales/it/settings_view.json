@@ -188,6 +188,7 @@
       "data_directory": "Directory dei dati",
       "data_directory_hint": "Posizione in cui vengono archiviati connessioni, log e altri dati",
       "select_data_directory": "Seleziona directory dei dati",
+      "select_sessions_directory": "Seleziona directory del file di sessioni (oxideterm.json)",
       "data_directory_changed": "La directory dei dati è stata modificata. Riavvia l'app per applicare.",
       "change": "Modifica",
       "reset_data_directory": "Reimposta directory dei dati",

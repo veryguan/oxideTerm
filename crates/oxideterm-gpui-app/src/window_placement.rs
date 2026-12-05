@@ -125,7 +125,9 @@ fn centered_default_window(display: LogicalWindowRect) -> LogicalWindowRect {
         LogicalWindowRect {
             x: display.x,
             y: display.y,
-            width: (display.width * FIRST_LAUNCH_WORK_AREA_RATIO).round(),
+            width: (display.width * FIRST_LAUNCH_WORK_AREA_RATIO
+                - oxideterm_gpui_shell::tabs::geometry::VERTICAL_TABBAR_WIDTH)
+                .round(),
             height: (display.height * FIRST_LAUNCH_WORK_AREA_RATIO).round(),
         },
         display,
@@ -281,9 +283,9 @@ mod tests {
                 "first launch",
                 None,
                 LogicalWindowRect {
-                    x: 160.0,
+                    x: 258.0,
                     y: 90.0,
-                    width: 1280.0,
+                    width: 1084.0,
                     height: 720.0,
                 },
             ),

@@ -25,7 +25,15 @@ impl WorkspaceApp {
         let window_button_layout_subscription =
             cx.observe_button_layout_changed(window, |_workspace, _window, cx| cx.notify());
         let settings_store = SettingsStore::load_default()?;
-        let connection_store = ConnectionStore::load(default_connections_path())?;
+        let connections_path = connections_path_for_settings(settings_store.settings());
+        let connection_store = ConnectionStore::load(connections_path)?;
+        if settings_store
+            .settings()
+            .general
+            .connections_dir_initialized
+        {
+            ensure_connections_store_file(&connection_store);
+        }
         if let Err(error) = ensure_bundled_workspace_backgrounds(settings_store.path()) {
             // A background-gallery failure must not prevent the workspace from opening.
             eprintln!("failed to install built-in workspace backgrounds: {error}");
@@ -850,9 +858,6 @@ impl WorkspaceApp {
         if workspace.app_lock.locked {
             workspace.focus_app_lock_screen(window, cx);
         }
-        if workspace.version_migration.open {
-            workspace.refresh_cli_companion_status(cx);
-        }
         workspace.start_public_mcp_delivery(cx);
         workspace.sync_ssh_config_sync_service();
         workspace.reconcile_discovery_sources(cx);
@@ -864,8 +869,19 @@ impl WorkspaceApp {
         }
         workspace.restore_session_tree_snapshot();
         workspace.start_startup_ssh_tunnels(window, cx);
-        if workspace.onboarding.open {
-            workspace.ensure_onboarding_tab(Some(window), cx);
+        #[cfg(not(test))]
+        if !workspace
+            .settings_store
+            .settings()
+            .general
+            .connections_dir_initialized
+        {
+            let weak = cx.weak_entity();
+            window.defer(cx, move |_window, cx| {
+                let _ = weak.update(cx, |this, cx| {
+                    this.prompt_first_run_connections_dir(cx);
+                });
+            });
         }
         workspace.standalone_connections =
             standalone_connections::StandaloneConnectionRegistry::restore(
@@ -885,6 +901,95 @@ impl WorkspaceApp {
         })
         .detach();
         Ok(workspace)
+    }
+
+    #[cfg(not(test))]
+    fn prompt_first_run_connections_dir(&mut self, cx: &mut Context<Self>) {
+        if self
+            .settings_store
+            .settings()
+            .general
+            .connections_dir_initialized
+        {
+            return;
+        }
+        let receiver = cx.prompt_for_paths(PathPromptOptions {
+            files: false,
+            directories: true,
+            multiple: false,
+            prompt: Some(SharedString::from(
+                self.i18n
+                    .t("settings_view.general.select_sessions_directory"),
+            )),
+        });
+        cx.spawn(async move |weak, cx| {
+            let selected = match receiver.await {
+                Ok(Ok(Some(paths))) => paths.into_iter().next(),
+                _ => None,
+            };
+            let _ = weak.update(cx, |this, cx| {
+                this.finish_first_run_connections_dir_selection(selected, cx);
+            });
+        })
+        .detach();
+    }
+
+    #[cfg(not(test))]
+    fn finish_first_run_connections_dir_selection(
+        &mut self,
+        selected_dir: Option<PathBuf>,
+        cx: &mut Context<Self>,
+    ) {
+        let mut switched_store = false;
+        if let Some(dir) = selected_dir {
+            let target_path = dir.join(CONNECTIONS_FILE_NAME);
+            match ConnectionStore::load(target_path.clone()) {
+                Ok(store) => {
+                    ensure_connections_store_file(&store);
+                    self.connection_store = store;
+                    self.settings_store.settings_mut().general.connections_dir =
+                        Some(dir.display().to_string());
+                    switched_store = true;
+                }
+                Err(error) => {
+                    eprintln!(
+                        "failed to load session file {}: {error}",
+                        target_path.display()
+                    );
+                    ensure_connections_store_file(&self.connection_store);
+                    self.settings_store.settings_mut().general.connections_dir = None;
+                }
+            }
+        } else {
+            ensure_connections_store_file(&self.connection_store);
+            self.settings_store.settings_mut().general.connections_dir = None;
+        }
+        self.settings_store
+            .settings_mut()
+            .general
+            .connections_dir_initialized = true;
+        let _ = self.settings_store.save();
+
+        if switched_store {
+            let settings_path = self.settings_store.path().to_path_buf();
+            let connections_path = self.connection_store.path().to_path_buf();
+            self.settings_workspace.update(cx, |settings, cx| {
+                settings.start_external_store_watch(settings_path, connections_path, cx);
+            });
+            oxideterm_network_proxy::install_application_proxy_policy_from_settings(
+                self.settings_store.settings(),
+                &self.connection_store,
+            );
+            self.sync_ssh_config_sync_service();
+            self.reconcile_discovery_sources(cx);
+            self.connections
+                .session_manager
+                .update(cx, |_, cx| cx.notify());
+        } else {
+            self.settings_workspace
+                .update(cx, |settings, _| settings.acknowledge_external_store_state());
+        }
+        cx.notify();
     }
 
     pub(crate) fn prepare_terminal_preferences_for_tab_kind(

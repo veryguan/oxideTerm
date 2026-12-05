@@ -8,7 +8,7 @@ use std::{
 
 use serde::Serialize;
 
-const CONNECTIONS_FILE_NAME: &str = "connections.json";
+const CONNECTIONS_FILE_NAME: &str = "oxideterm.json";
 const FORWARDS_FILE_NAME: &str = "forwards.json";
 const BACKUPS_DIR_NAME: &str = "backups";
 const SETTINGS_FILE_NAME: &str = "settings.json";
@@ -49,7 +49,7 @@ pub fn cli_paths() -> CliPaths {
     let context = active_context();
     let settings_dir = settings_dir_from_context(&context);
     let settings = settings_dir.join(SETTINGS_FILE_NAME);
-    let connections = settings_dir.join(CONNECTIONS_FILE_NAME);
+    let connections = resolve_connections_path(&context, &settings_dir, &settings);
     let forwards = settings_dir.join(FORWARDS_FILE_NAME);
     let backups_dir = settings_dir.join(BACKUPS_DIR_NAME);
 
@@ -107,6 +107,37 @@ fn settings_dir_from_context(context: &CliPathContext) -> PathBuf {
         Some(profile) => base_dir.join("profiles").join(profile),
         None => base_dir,
     }
+}
+
+fn resolve_connections_path(
+    context: &CliPathContext,
+    settings_dir: &Path,
+    settings_path: &Path,
+) -> PathBuf {
+    if context.config_dir.is_some() || context.profile.is_some() {
+        return settings_dir.join(CONNECTIONS_FILE_NAME);
+    }
+    if let Ok(store) = oxideterm_settings::SettingsStore::load_from_path(settings_path)
+        && let Some(dir) = store
+            .settings()
+            .general
+            .connections_dir
+            .as_deref()
+            .map(str::trim)
+            .filter(|dir| !dir.is_empty())
+    {
+        return PathBuf::from(dir).join(CONNECTIONS_FILE_NAME);
+    }
+    oxideterm_portable_runtime::portable_info()
+        .ok()
+        .map(|info| info.host_dir)
+        .or_else(|| {
+            std::env::current_exe()
+                .ok()
+                .and_then(|path| path.parent().map(PathBuf::from))
+        })
+        .unwrap_or_else(|| settings_dir.to_path_buf())
+        .join(CONNECTIONS_FILE_NAME)
 }
 
 fn default_app_settings_dir() -> PathBuf {

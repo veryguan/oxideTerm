@@ -188,6 +188,7 @@
       "data_directory": "Datenverzeichnis",
       "data_directory_hint": "Speicherort für Verbindungen, Protokolle und andere Daten",
       "select_data_directory": "Datenverzeichnis auswählen",
+      "select_sessions_directory": "Verzeichnis für Sitzungsdatei (oxideterm.json) auswählen",
       "data_directory_changed": "Das Datenverzeichnis wurde geändert. Starten Sie die App neu, um die Änderung zu übernehmen.",
       "change": "Ändern",
       "reset_data_directory": "Datenverzeichnis zurücksetzen",

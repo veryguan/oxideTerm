@@ -35,11 +35,12 @@ jobs:
       semver: ${{ steps.meta.outputs.semver }}
       display_version: ${{ steps.meta.outputs.display_version }}
       should_release: ${{ steps.meta.outputs.should_release }}
+      build_ref: ${{ steps.meta.outputs.build_ref }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Compute build version
+      - name: Compute and bump build version
         id: meta
         shell: bash
         env:
@@ -47,7 +48,45 @@ jobs:
           INPUT_RELEASE: ${{ inputs.create_release }}
         run: |
           set -euo pipefail
-          semver="$(python3 -c 'import tomllib; print(tomllib.load(open("Cargo.toml", "rb"))["workspace"]["package"]["version"])')"
+          commit_msg="$(git log -1 --pretty=%B)"
+          if [[ "${GITHUB_EVENT_NAME}" == "push" && "${GITHUB_REF_TYPE}" == "branch" ]] && [[ "${commit_msg}" != *"[skip version]"* ]] && [[ "${commit_msg}" != "chore(release): bump version"* ]]; then
+            semver="$(python3 - <<'PY'
+          import pathlib, re
+
+          path = pathlib.Path("Cargo.toml")
+          lines = path.read_text(encoding="utf-8").splitlines(keepends=True)
+          in_workspace_pkg = False
+          bumped = None
+          for idx, line in enumerate(lines):
+              stripped = line.strip()
+              if stripped.startswith("["):
+                  in_workspace_pkg = stripped == "[workspace.package]"
+                  continue
+              if in_workspace_pkg:
+                  eol = "\r\n" if line.endswith("\r\n") else ("\n" if line.endswith("\n") else "")
+                  body = line[:-len(eol)] if eol else line
+                  m = re.match(r'^(\s*version\s*=\s*")(\d+)\.(\d+)\.(\d+)(".*)$', body)
+                  if m:
+                      major, minor, patch = int(m.group(2)), int(m.group(3)), int(m.group(4))
+                      bumped = f"{major}.{minor}.{patch + 1}"
+                      lines[idx] = f"{m.group(1)}{bumped}{m.group(5)}{eol}"
+                      break
+          if bumped is None:
+              raise SystemExit("Failed to locate [workspace.package] version in Cargo.toml")
+          path.write_text("".join(lines), encoding="utf-8")
+          print(bumped)
+          PY
+          )"
+            git config user.name "github-actions[bot]"
+            git config user.email "github-actions[bot]@users.noreply.github.com"
+            git add Cargo.toml
+            git commit -m "chore(release): bump version to ${semver} [skip ci]"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+            build_ref="$(git rev-parse HEAD)"
+          else
+            semver="$(python3 -c 'import tomllib; print(tomllib.load(open("Cargo.toml", "rb"))["workspace"]["package"]["version"])')"
+            build_ref="${GITHUB_SHA}"
+          fi
           if [[ "${GITHUB_REF_TYPE}" == "tag" ]]; then
             display_version="${GITHUB_REF_NAME}"
             should_release="true"
@@ -65,6 +104,7 @@ jobs:
           echo "semver=${semver}" >> "${GITHUB_OUTPUT}"
           echo "display_version=${display_version}" >> "${GITHUB_OUTPUT}"
           echo "should_release=${should_release}" >> "${GITHUB_OUTPUT}"
+          echo "build_ref=${build_ref}" >> "${GITHUB_OUTPUT}"
 
   build:
     name: Build ${{ matrix.label }}
@@ -87,6 +127,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.resolve-version.outputs.build_ref }}
 
       - name: Setup Python
         uses: actions/setup-python@v5
@@ -158,6 +200,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ needs.resolve-version.outputs.display_version }}
+          target_commitish: ${{ needs.resolve-version.outputs.build_ref }}
           name: OxideTerm ${{ needs.resolve-version.outputs.display_version }} (Portable)
           generate_release_notes: true
           make_latest: true

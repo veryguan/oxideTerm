@@ -18,10 +18,11 @@ pub(in crate::workspace) struct OnboardingState {
 impl OnboardingState {
     pub(in crate::workspace) fn from_settings(settings: &PersistedSettings) -> Self {
         Self {
-            open: !settings.onboarding_completed,
+            // Startup onboarding wizard is permanently disabled.
+            open: false,
             save_failed: false,
             step: 0,
-            disclaimer_accepted: disclaimer_accepted_from_settings(settings),
+            disclaimer_accepted: true,
             ai_opt_in: settings.ai.enabled,
             tool_use_opt_in: settings.ai.enabled && settings.ai.tool_use.enabled,
             import_state: OnboardingImportState::Idle,

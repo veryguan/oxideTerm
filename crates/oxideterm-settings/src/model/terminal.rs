@@ -14,6 +14,14 @@ pub struct GeneralSettings {
     pub external_connection_uris_enabled: bool,
     #[serde(default)]
     pub update_proxy: UpdateProxySettings,
+    #[serde(
+        rename = "connectionsDir",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub connections_dir: Option<String>,
+    #[serde(rename = "connectionsDirInitialized", default)]
+    pub connections_dir_initialized: bool,
     #[serde(flatten)]
     pub extra: ExtraFields,
 }
@@ -26,6 +34,8 @@ impl Default for GeneralSettings {
             minimize_to_tray_on_close: default_minimize_to_tray_on_close(),
             external_connection_uris_enabled: default_external_connection_uris_enabled(),
             update_proxy: UpdateProxySettings::default(),
+            connections_dir: None,
+            connections_dir_initialized: false,
             extra: ExtraFields::new(),
         }
     }

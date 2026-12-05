@@ -606,9 +606,10 @@ pub struct PersistedSettings {
     #[serde(default)]
     pub network: NetworkSettings,
     pub experimental: ExperimentalSettings,
-    // Legal acceptance is independent from whether the optional welcome flow is complete.
-    #[serde(default)]
+    // Startup wizards are permanently disabled; missing legacy flags default to completed.
+    #[serde(default = "default_onboarding_true")]
     pub onboarding_disclaimer_accepted: bool,
+    #[serde(default = "default_onboarding_true")]
     pub onboarding_completed: bool,
     #[serde(default)]
     pub command_palette_mru: Vec<String>,
@@ -632,6 +633,10 @@ pub struct PersistedSettings {
     pub host_tools: HostToolsSettings,
     #[serde(flatten)]
     pub extra: ExtraFields,
+}
+
+fn default_onboarding_true() -> bool {
+    true
 }
 
 impl Default for PersistedSettings {
@@ -735,6 +740,7 @@ mod misc_tests {
     fn onboarding_disclaimer_acceptance_round_trips_independently() {
         let mut settings = PersistedSettings::default();
         settings.onboarding_disclaimer_accepted = true;
+        settings.onboarding_completed = false;
 
         let serialized = settings.to_value();
         let restored: PersistedSettings =
@@ -750,6 +756,7 @@ mod misc_tests {
         let mut serialized = PersistedSettings::default().to_value();
         let root = serialized.as_object_mut().unwrap();
         root.remove("onboardingDisclaimerAccepted");
+        root.remove("onboardingCompleted");
         root.remove("sshConfig");
         serialized["appearance"]
             .as_object_mut()
@@ -758,7 +765,8 @@ mod misc_tests {
 
         let restored: PersistedSettings = serde_json::from_value(serialized).unwrap();
 
-        assert!(!restored.onboarding_disclaimer_accepted);
+        assert!(restored.onboarding_disclaimer_accepted);
+        assert!(restored.onboarding_completed);
         assert!(restored.appearance.show_window_titlebar);
         assert_eq!(restored.appearance.window_opacity, DEFAULT_WINDOW_OPACITY);
         assert!(restored.ssh_config.auto_load_hosts);
