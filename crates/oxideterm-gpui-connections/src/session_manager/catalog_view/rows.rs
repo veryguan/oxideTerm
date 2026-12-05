@@ -7,8 +7,8 @@ pub(super) const MANAGER_ROW_ACTION_BUTTON: f32 = 24.0; // Tauri h-6 w-6
 pub(super) const MANAGER_ROW_ACTION_ICON_SIZE: f32 = 12.0;
 const MANAGER_ROW_ACTION_GAP: f32 = 2.0;
 const MANAGER_ROW_ICON_SIZE: f32 = 40.0;
-const MANAGER_SIDEBAR_ROW_ICON_SIZE: f32 = 24.0;
-const MANAGER_SIDEBAR_ROW_ICON_GLYPH_SIZE: f32 = 14.0;
+const MANAGER_SIDEBAR_ROW_ICON_SIZE: f32 = 18.0;
+const MANAGER_SIDEBAR_ROW_ICON_GLYPH_SIZE: f32 = 12.0;
 const MANAGER_DRAG_ROOT_BG_ALPHA: u32 = 0x0d;
 const MANAGER_DRAG_GROUP_BG_ALPHA: u32 = 0x16;
 const MANAGER_LIST_LAST_USED_WIDTH: f32 = 136.0;
@@ -20,7 +20,7 @@ const MANAGER_RECENT_ICON_GLYPH_SIZE: f32 = 14.0;
 const MANAGER_GRID_CARD_MIN_WIDTH: f32 = 260.0;
 const MANAGER_GRID_CARD_BASIS: f32 = 320.0;
 #[cfg(not(target_family = "wasm"))]
-const MANAGER_SIDEBAR_TREE_ESTIMATED_ROW_HEIGHT: f32 = 38.0;
+const MANAGER_SIDEBAR_TREE_ESTIMATED_ROW_HEIGHT: f32 = 28.0;
 const MANAGER_ROW_ACTION_MENU_WIDTH: f32 = 176.0;
 const MANAGER_ROW_ACTION_MENU_CONNECTION_HEIGHT: f32 = 192.0;
 const MANAGER_ROW_ACTION_MENU_PROFILE_HEIGHT: f32 = 44.0;
@@ -1317,10 +1317,10 @@ impl CatalogView {
         let chevron = self.render_animated_chevron(
             (gpui::SharedString::from(chevron_id), expanded as usize),
             expanded,
-            if sidebar { 12.0 } else { 16.0 },
+            12.0,
             rgb(theme.text_muted),
         );
-        let size = if sidebar { 14.0 } else { 16.0 };
+        let size = 14.0;
         let icon = if expanded {
             LucideIcon::FolderOpen
         } else {
@@ -1357,12 +1357,12 @@ impl CatalogView {
                     .hover(move |row| row.bg(rgb(theme.bg_hover)))
             })
             .when(!sidebar, |row| {
-                row.border_b_1()
+                row.h(px(self.session_tree_node_height()))
+                    .border_b_1()
                     .border_color(self.workspace_chrome_divider())
-                    .px_3()
-                    .py_2()
-                    .pl(px(depth as f32 * 24.0 + 12.0))
-                    .gap(px(self.tokens.spacing.two))
+                    .px_2()
+                    .pl(px(depth as f32 * 20.0 + 8.0))
+                    .gap(px(6.0))
                     .hover(|row| row.bg(theme_row_hover_bg(theme.bg_hover, has_background)))
             })
             .flex()
@@ -1397,11 +1397,7 @@ impl CatalogView {
                     .flex_1()
                     .min_w(px(0.0))
                     .truncate()
-                    .text_size(px(if sidebar {
-                        self.tokens.metrics.ui_text_xs
-                    } else {
-                        MANAGER_ROW_TEXT_SIZE
-                    }))
+                    .text_size(px(self.tokens.metrics.ui_text_xs))
                     .font_weight(gpui::FontWeight::MEDIUM)
                     .text_color(rgb(theme.text))
                     .child(label),
@@ -1622,9 +1618,9 @@ impl CatalogView {
             .items_center()
             .relative()
             .when(sidebar, |row| {
-                row.px_2()
-                    .py(px(5.0))
-                    .gap(px(self.tokens.spacing.two))
+                row.h(px(self.session_tree_node_height()))
+                    .px_2()
+                    .gap(px(6.0))
                     .rounded(px(self.tokens.radii.sm))
                     .cursor_pointer()
                     .when(is_selected, |row| {
@@ -1644,12 +1640,12 @@ impl CatalogView {
                     })
             })
             .when(!sidebar, |row| {
-                row.border_b_1()
+                row.h(px(self.session_tree_node_height()))
+                    .border_b_1()
                     .border_color(self.workspace_chrome_divider())
-                    .px_3()
-                    .py_2()
-                    .pl(px(depth as f32 * 24.0 + 12.0))
-                    .gap(px(self.tokens.spacing.three))
+                    .px_2()
+                    .pl(px(depth as f32 * 20.0 + 8.0))
+                    .gap(px(6.0))
                     .when(is_selected, |row| {
                         row.bg(rgba((theme.accent << 8) | 0x12)).child(
                             div()
@@ -1735,55 +1731,53 @@ impl CatalogView {
                     }
                 }),
             )
-            .child(if sidebar {
-                self.render_session_manager_item_icon_sized(
-                    item,
-                    theme.text,
-                    MANAGER_SIDEBAR_ROW_ICON_SIZE,
-                    MANAGER_SIDEBAR_ROW_ICON_GLYPH_SIZE,
-                    self.tokens.radii.sm,
-                )
-            } else {
-                self.render_session_manager_item_icon(item, theme.text)
-            })
+            .child(self.render_session_manager_item_icon_sized(
+                item,
+                theme.text,
+                MANAGER_SIDEBAR_ROW_ICON_SIZE,
+                MANAGER_SIDEBAR_ROW_ICON_GLYPH_SIZE,
+                self.tokens.radii.sm,
+            ))
             .child(
                 div()
                     .min_w(px(0.0))
                     .flex_1()
+                    .flex()
+                    .items_center()
+                    .gap(px(6.0))
+                    .overflow_hidden()
                     .child(
                         div()
+                            .min_w(px(0.0))
                             .truncate()
-                            .text_size(px(if sidebar {
-                                self.tokens.metrics.ui_text_xs
-                            } else {
-                                MANAGER_ROW_TEXT_SIZE
-                            }))
+                            .text_size(px(self.tokens.metrics.ui_text_xs))
                             .font_weight(gpui::FontWeight::MEDIUM)
                             .text_color(rgb(if is_selected && !sidebar {
                                 theme.accent
                             } else {
                                 theme.text
                             }))
-                            .map(|label| self.catalog_name(label, item)),
+                            .map(|label| self.catalog_name(label, item))
+                            .flex_1(),
                     )
-                    .child(
-                        div()
-                            .truncate()
-                            .text_size(px(if sidebar {
-                                self.tokens.metrics.ui_text_2xs
-                            } else {
-                                MANAGER_ROW_META_TEXT_SIZE
-                            }))
-                            .text_color(rgb(theme.text_muted))
-                            .child(subtitle),
-                    ),
+                    .when(!subtitle.is_empty() && subtitle != item.name(), |row| {
+                        row.child(
+                            div()
+                                .flex_none()
+                                .max_w(gpui::relative(0.45))
+                                .truncate()
+                                .text_size(px(self.tokens.metrics.ui_text_2xs))
+                                .text_color(rgb(theme.text_muted))
+                                .child(subtitle),
+                        )
+                    }),
             )
             .when(!sidebar, |row| {
                 row.child(
                     div()
                         .w(px(MANAGER_LIST_LAST_USED_WIDTH))
                         .flex_none()
-                        .text_size(px(MANAGER_ROW_META_TEXT_SIZE))
+                        .text_size(px(self.tokens.metrics.ui_text_2xs))
                         .text_color(rgb(theme.text_muted))
                         .child(if item.discovery_source().is_some() {
                             "—".to_owned()

@@ -566,26 +566,13 @@ impl SessionManagerDisplayItem {
             }
             Self::Plugin(profile) => format!("{} · {}", profile.plugin_id, profile.type_id),
             Self::Connection(connection) => {
-                format!(
-                    "{}@{}:{}",
-                    connection.username, connection.host, connection.port
-                )
+                format!("{}:{}", connection.host, connection.port)
             }
-            Self::SshConfig(host) => match host.user.as_deref() {
-                Some(user) if !user.is_empty() => {
-                    format!(
-                        "{}@{}:{}",
-                        user,
-                        host.hostname.as_deref().unwrap_or(&host.alias),
-                        host.port.unwrap_or(22)
-                    )
-                }
-                _ => format!(
-                    "{}:{}",
-                    host.hostname.as_deref().unwrap_or(&host.alias),
-                    host.port.unwrap_or(22)
-                ),
-            },
+            Self::SshConfig(host) => format!(
+                "{}:{}",
+                host.hostname.as_deref().unwrap_or(&host.alias),
+                host.port.unwrap_or(22)
+            ),
             Self::Discovery(host) => match &host.detail {
                 Some(detail) => format!("{detail} · {}", host.subtitle()),
                 None => host.subtitle(),
@@ -616,17 +603,12 @@ impl SessionManagerDisplayItem {
             Self::Telnet(profile) => format!("{}:{}", profile.host, profile.port),
             Self::Ftp(profile) => format!("{}:{}", profile.host, profile.port),
             Self::Mosh(profile) => {
-                format!("{}@{}:{}", profile.username, profile.host, profile.ssh_port)
+                format!("{}:{}", profile.host, profile.ssh_port)
             }
             Self::StandaloneSftp(profile) => {
-                format!("{}@{}:{}", profile.username, profile.host, profile.port)
+                format!("{}:{}", profile.host, profile.port)
             }
-            Self::RemoteDesktop(profile) => match profile.username.as_deref() {
-                Some(username) if !username.is_empty() => {
-                    format!("{username}@{}:{}", profile.host, profile.port)
-                }
-                _ => format!("{}:{}", profile.host, profile.port),
-            },
+            Self::RemoteDesktop(profile) => format!("{}:{}", profile.host, profile.port),
         }
     }
 

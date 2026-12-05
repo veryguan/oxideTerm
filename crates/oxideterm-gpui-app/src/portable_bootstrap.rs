@@ -261,7 +261,7 @@ impl PortableBootstrapWindow {
     }
 
     fn submit(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if self.pending_action.is_some() || self.password.is_empty() {
+        if self.pending_action.is_some() || (self.is_setup() && self.password.is_empty()) {
             return;
         }
         if self.is_setup() && self.password.encode_utf16().count() < 6 {

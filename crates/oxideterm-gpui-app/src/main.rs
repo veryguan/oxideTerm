@@ -74,8 +74,10 @@ fn main() {
             }
         }
         Ok(oxideterm_portable_runtime::PortableBootstrapStatus::Locked) => {
-            let unlocked = oxideterm_portable_runtime::keystore::try_portable_auto_unlock().is_ok()
-                || oxideterm_portable_runtime::keystore::unlock_portable_keystore("").is_ok();
+            let unlocked = matches!(
+                oxideterm_portable_runtime::keystore::try_portable_auto_unlock(),
+                Ok(oxideterm_portable_runtime::keystore::PortableAutoUnlockOutcome::Unlocked)
+            ) || oxideterm_portable_runtime::keystore::unlock_portable_keystore("").is_ok();
             if !unlocked {
                 // Automatic-unlock failures must retain the normal password fallback.
                 // Avoid including backend details that may identify credential entries.
