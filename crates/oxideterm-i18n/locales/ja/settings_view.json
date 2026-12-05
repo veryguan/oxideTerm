@@ -188,7 +188,7 @@
       "data_directory": "データディレクトリ",
       "data_directory_hint": "接続、ログ、その他のデータの保存場所",
       "select_data_directory": "データディレクトリを選択",
-      "select_sessions_directory": "セッションファイル (oxideterm.json) の保存先ディレクトリを選択",
+      "select_sessions_file": "セッションファイルを選択",
       "data_directory_changed": "データディレクトリが変更されました。アプリを再起動して適用してください。",
       "change": "変更",
       "reset_data_directory": "データディレクトリをリセット",

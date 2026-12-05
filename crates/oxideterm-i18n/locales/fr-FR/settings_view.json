@@ -188,7 +188,7 @@
       "data_directory": "Répertoire de données",
       "data_directory_hint": "Emplacement de stockage des connexions, journaux et autres données",
       "select_data_directory": "Sélectionner le répertoire de données",
-      "select_sessions_directory": "Sélectionner le répertoire du fichier de sessions (oxideterm.json)",
+      "select_sessions_file": "Sélectionner le fichier de sessions",
       "data_directory_changed": "Le répertoire de données a été modifié. Redémarrez l'application pour appliquer.",
       "change": "Modifier",
       "reset_data_directory": "Réinitialiser le répertoire de données",

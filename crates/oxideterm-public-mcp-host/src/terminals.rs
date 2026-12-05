@@ -375,6 +375,26 @@ impl PublicMcpHost {
         }
     }
 
+    pub fn resolve_node_connection_id(
+        &mut self,
+        request: &DomainRequest,
+        store: &ConnectionStore,
+    ) -> Result<String, &'static str> {
+        let PublicToolCall::ConnectNode(args) = &request.call else {
+            unreachable!()
+        };
+        let id = self
+            .connection_id(&request.client_ref, &args.connection_ref, store)
+            .ok_or("The connection handle is unavailable")?;
+        if !self.node_capacity_available(&request.client_ref) {
+            return Err("The retained SSH node lease limit has been reached");
+        }
+        if store.get(&id).is_none() {
+            return Err("The saved connection no longer exists");
+        }
+        Ok(id)
+    }
+
     pub fn prepare_node_connection(
         &mut self,
         request: &DomainRequest,

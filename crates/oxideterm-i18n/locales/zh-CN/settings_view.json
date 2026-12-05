@@ -188,7 +188,7 @@
       "data_directory": "数据目录",
       "data_directory_hint": "连接、日志和其他数据的存储位置",
       "select_data_directory": "选择数据目录",
-      "select_sessions_directory": "选择会话文件 (oxideterm.json) 所在目录",
+      "select_sessions_file": "选择会话文件",
       "data_directory_changed": "数据目录已更改。请重启应用以生效。",
       "change": "更改",
       "reset_data_directory": "重置数据目录",

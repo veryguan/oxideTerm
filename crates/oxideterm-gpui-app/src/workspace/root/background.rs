@@ -513,7 +513,7 @@ impl window_shell::WorkspaceWindowBackgroundEntity {
 #[cfg(test)]
 use oxideterm_gpui_background::background_image_layer as workspace_background_image_layer;
 
-pub(in crate::workspace) const CONNECTIONS_FILE_NAME: &str = "oxideterm.json";
+pub(in crate::workspace) const CONNECTIONS_FILE_NAME: &str = "oxideTerm_connections.json";
 
 pub(in crate::workspace) fn default_connections_dir() -> PathBuf {
     #[cfg(not(test))]
@@ -543,11 +543,18 @@ pub(in crate::workspace) fn default_connections_path() -> PathBuf {
 pub(in crate::workspace) fn connections_path_for_settings(settings: &PersistedSettings) -> PathBuf {
     settings
         .general
-        .connections_dir
+        .connections_file
         .as_deref()
         .map(str::trim)
-        .filter(|dir| !dir.is_empty())
-        .map(|dir| PathBuf::from(dir).join(CONNECTIONS_FILE_NAME))
+        .filter(|path| !path.is_empty())
+        .map(|path| {
+            let candidate = PathBuf::from(path);
+            if candidate.is_dir() {
+                candidate.join(CONNECTIONS_FILE_NAME)
+            } else {
+                candidate
+            }
+        })
         .unwrap_or_else(default_connections_path)
 }
 

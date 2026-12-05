@@ -30,7 +30,7 @@ impl WorkspaceApp {
         if settings_store
             .settings()
             .general
-            .connections_dir_initialized
+            .connections_file_initialized
         {
             ensure_connections_store_file(&connection_store);
         }
@@ -874,12 +874,12 @@ impl WorkspaceApp {
             .settings_store
             .settings()
             .general
-            .connections_dir_initialized
+            .connections_file_initialized
         {
             let weak = cx.weak_entity();
             window.defer(cx, move |_window, cx| {
                 let _ = weak.update(cx, |this, cx| {
-                    this.prompt_first_run_connections_dir(cx);
+                    this.prompt_first_run_connections_file(cx);
                 });
             });
         }
@@ -904,22 +904,23 @@ impl WorkspaceApp {
     }
 
     #[cfg(not(test))]
-    fn prompt_first_run_connections_dir(&mut self, cx: &mut Context<Self>) {
+    fn prompt_first_run_connections_file(&mut self, cx: &mut Context<Self>) {
         if self
             .settings_store
             .settings()
             .general
-            .connections_dir_initialized
+            .connections_file_initialized
         {
             return;
         }
+        // Windows IFileOpenDialog hides files when FOS_PICKFOLDERS is set, so only
+        // enable mixed file+directory selection on macOS where NSOpenPanel supports both.
         let receiver = cx.prompt_for_paths(PathPromptOptions {
-            files: false,
-            directories: true,
+            files: true,
+            directories: cfg!(target_os = "macos"),
             multiple: false,
             prompt: Some(SharedString::from(
-                self.i18n
-                    .t("settings_view.general.select_sessions_directory"),
+                self.i18n.t("settings_view.general.select_sessions_file"),
             )),
         });
         cx.spawn(async move |weak, cx| {
@@ -928,27 +929,31 @@ impl WorkspaceApp {
                 _ => None,
             };
             let _ = weak.update(cx, |this, cx| {
-                this.finish_first_run_connections_dir_selection(selected, cx);
+                this.finish_first_run_connections_file_selection(selected, cx);
             });
         })
         .detach();
     }
 
     #[cfg(not(test))]
-    fn finish_first_run_connections_dir_selection(
+    fn finish_first_run_connections_file_selection(
         &mut self,
-        selected_dir: Option<PathBuf>,
+        selected_path: Option<PathBuf>,
         cx: &mut Context<Self>,
     ) {
         let mut switched_store = false;
-        if let Some(dir) = selected_dir {
-            let target_path = dir.join(CONNECTIONS_FILE_NAME);
+        if let Some(path) = selected_path {
+            let target_path = if path.is_dir() {
+                path.join(CONNECTIONS_FILE_NAME)
+            } else {
+                path
+            };
             match ConnectionStore::load(target_path.clone()) {
                 Ok(store) => {
                     ensure_connections_store_file(&store);
                     self.connection_store = store;
-                    self.settings_store.settings_mut().general.connections_dir =
-                        Some(dir.display().to_string());
+                    self.settings_store.settings_mut().general.connections_file =
+                        Some(target_path.display().to_string());
                     switched_store = true;
                 }
                 Err(error) => {
@@ -957,17 +962,17 @@ impl WorkspaceApp {
                         target_path.display()
                     );
                     ensure_connections_store_file(&self.connection_store);
-                    self.settings_store.settings_mut().general.connections_dir = None;
+                    self.settings_store.settings_mut().general.connections_file = None;
                 }
             }
         } else {
             ensure_connections_store_file(&self.connection_store);
-            self.settings_store.settings_mut().general.connections_dir = None;
+            self.settings_store.settings_mut().general.connections_file = None;
         }
         self.settings_store
             .settings_mut()
             .general
-            .connections_dir_initialized = true;
+            .connections_file_initialized = true;
         let _ = self.settings_store.save();
 
         if switched_store {

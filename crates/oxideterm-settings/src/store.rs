@@ -177,7 +177,7 @@ pub fn check_data_directory(path: &Path) -> Result<DataDirectoryCheck> {
     }
 
     let known_files = [
-        "oxideterm.json",
+        "oxideTerm_connections.json",
         "connections.json",
         "state.redb",
         "chat_history.redb",

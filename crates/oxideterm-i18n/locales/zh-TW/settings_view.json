@@ -188,7 +188,7 @@
       "data_directory": "資料目錄",
       "data_directory_hint": "連線、日誌和其他資料的儲存位置",
       "select_data_directory": "選擇資料目錄",
-      "select_sessions_directory": "選擇工作階段檔案 (oxideterm.json) 所在目錄",
+      "select_sessions_file": "選擇工作階段檔案",
       "data_directory_changed": "資料目錄已變更。請重新啟動應用程式以套用。",
       "change": "變更",
       "reset_data_directory": "重設資料目錄",

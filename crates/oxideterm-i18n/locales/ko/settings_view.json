@@ -188,7 +188,7 @@
       "data_directory": "데이터 디렉토리",
       "data_directory_hint": "연결, 로그 및 기타 데이터가 저장되는 위치",
       "select_data_directory": "데이터 디렉토리 선택",
-      "select_sessions_directory": "세션 파일(oxideterm.json) 디렉토리 선택",
+      "select_sessions_file": "세션 파일 선택",
       "data_directory_changed": "데이터 디렉토리가 변경되었습니다. 앱을 다시 시작하여 적용하세요.",
       "change": "변경",
       "reset_data_directory": "데이터 디렉토리 초기화",

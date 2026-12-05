@@ -188,7 +188,7 @@
       "data_directory": "Thư mục dữ liệu",
       "data_directory_hint": "Vị trí lưu trữ kết nối, nhật ký và dữ liệu khác",
       "select_data_directory": "Chọn thư mục dữ liệu",
-      "select_sessions_directory": "Chọn thư mục tệp phiên (oxideterm.json)",
+      "select_sessions_file": "Chọn tệp phiên",
       "data_directory_changed": "Thư mục dữ liệu đã được thay đổi. Khởi động lại ứng dụng để áp dụng.",
       "change": "Thay đổi",
       "reset_data_directory": "Đặt lại thư mục dữ liệu",

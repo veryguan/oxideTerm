@@ -16,7 +16,9 @@ use oxideterm_public_mcp_host::{
     PublicMcpWindowDelivery, PublicMcpWindowRequest, finish_serialized,
 };
 
-use super::WorkspaceApp;
+use oxideterm_ssh::NodeId;
+
+use super::{WorkspaceApp, WorkspaceSshNode};
 
 mod addons;
 mod connections;
@@ -441,7 +443,73 @@ impl WorkspaceApp {
         });
     }
 
+    fn find_ready_ssh_node_for_saved_connection(&self, connection_id: &str) -> Option<NodeId> {
+        let is_ready = |node_id: &NodeId| self.node_router.resolve_connection_now(node_id).is_ok();
+        let saved = self.connection_store.get(connection_id)?;
+        let matches_endpoint = |node: &WorkspaceSshNode| {
+            node.endpoint.host == saved.host
+                && node.endpoint.port == saved.port
+                && node.endpoint.username == saved.username
+        };
+
+        if let Some(node_id) = self.saved_ssh_nodes.get(connection_id)
+            && self.ssh_nodes.get(node_id).is_some_and(matches_endpoint)
+            && is_ready(node_id)
+        {
+            return Some(node_id.clone());
+        }
+
+        if let Some(node_id) = self.ssh_nodes.iter().find_map(|(node_id, node)| {
+            (node.saved_connection_id.as_deref() == Some(connection_id)
+                && matches_endpoint(node)
+                && is_ready(node_id))
+            .then(|| node_id.clone())
+        }) {
+            return Some(node_id);
+        }
+
+        let expected_hops = if !saved.proxy_chain.is_empty() {
+            Some(saved.proxy_chain.len())
+        } else if let Some(jump_id) = saved.options.jump_host.as_deref() {
+            if jump_id == saved.id || self.connection_store.get(jump_id).is_none() {
+                None
+            } else {
+                Some(1)
+            }
+        } else {
+            Some(0)
+        };
+
+        // Reuse an already-connected node matching the exact SSH endpoint and hop
+        // depth so MCP can attach to interactive sessions without persisted secrets.
+        self.ssh_nodes.iter().find_map(|(node_id, node)| {
+            let route_matches = expected_hops.is_none_or(|hops| {
+                self.node_router
+                    .path_to_node(node_id)
+                    .is_ok_and(|path| path.len() == hops + 1)
+            });
+            (matches_endpoint(node) && route_matches && is_ready(node_id)).then(|| node_id.clone())
+        })
+    }
+
     fn handle_public_mcp_connect_node(&mut self, request: DomainRequest, cx: &mut Context<Self>) {
+        let connection_id = match self
+            .public_mcp
+            .resolve_node_connection_id(&request, &self.connection_store)
+        {
+            Ok(id) => id,
+            Err(error) => {
+                request.finish(ToolEnvelope::failed(error));
+                return;
+            }
+        };
+        if let Some(node_id) = self.find_ready_ssh_node_for_saved_connection(&connection_id) {
+            let _ = self.connection_store.mark_used(&connection_id);
+            self.public_mcp
+                .background()
+                .acquire_node_lease(request, node_id, connection_id, None);
+            return;
+        }
         let (connection_id, title, config) = match self.public_mcp.prepare_node_connection(
             &request,
             &self.connection_store,

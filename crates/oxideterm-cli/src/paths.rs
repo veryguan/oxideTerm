@@ -8,7 +8,7 @@ use std::{
 
 use serde::Serialize;
 
-const CONNECTIONS_FILE_NAME: &str = "oxideterm.json";
+const CONNECTIONS_FILE_NAME: &str = "oxideTerm_connections.json";
 const FORWARDS_FILE_NAME: &str = "forwards.json";
 const BACKUPS_DIR_NAME: &str = "backups";
 const SETTINGS_FILE_NAME: &str = "settings.json";
@@ -118,15 +118,20 @@ fn resolve_connections_path(
         return settings_dir.join(CONNECTIONS_FILE_NAME);
     }
     if let Ok(store) = oxideterm_settings::SettingsStore::load_from_path(settings_path)
-        && let Some(dir) = store
+        && let Some(raw) = store
             .settings()
             .general
-            .connections_dir
+            .connections_file
             .as_deref()
             .map(str::trim)
-            .filter(|dir| !dir.is_empty())
+            .filter(|path| !path.is_empty())
     {
-        return PathBuf::from(dir).join(CONNECTIONS_FILE_NAME);
+        let candidate = PathBuf::from(raw);
+        return if candidate.is_dir() {
+            candidate.join(CONNECTIONS_FILE_NAME)
+        } else {
+            candidate
+        };
     }
     oxideterm_portable_runtime::portable_info()
         .ok()
