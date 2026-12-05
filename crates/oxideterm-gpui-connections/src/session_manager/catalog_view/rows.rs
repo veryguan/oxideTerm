@@ -1758,13 +1758,13 @@ impl CatalogView {
                                 theme.text
                             }))
                             .map(|label| self.catalog_name(label, item))
-                            .flex_1(),
+                            .flex_shrink_1(),
                     )
                     .when(!subtitle.is_empty() && subtitle != item.name(), |row| {
                         row.child(
                             div()
-                                .flex_none()
-                                .max_w(gpui::relative(0.45))
+                                .min_w(px(0.0))
+                                .flex_shrink_1()
                                 .truncate()
                                 .text_size(px(self.tokens.metrics.ui_text_2xs))
                                 .text_color(rgb(theme.text_muted))
