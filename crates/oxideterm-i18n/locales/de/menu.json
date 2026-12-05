@@ -1,0 +1,30 @@
+{
+  "menu": {
+    "app": "OxideTerm",
+    "services": "Dienste",
+    "new_terminal": "Neues Terminal",
+    "close_tab": "Tab schließen",
+    "show_main_window": "Hauptfenster anzeigen",
+    "hide_main_window": "Hauptfenster ausblenden",
+    "quit": "OxideTerm beenden",
+    "confirm_quit": "OxideTerm beenden? Alle aktiven Terminalsitzungen und Verbindungen werden geschlossen.",
+    "unlock_to_finish_quit": "Entsperren Sie die App, um Ihre Änderungen vor dem Beenden zu speichern oder zu verwerfen.",
+    "edit": "Bearbeiten",
+    "cut": "Ausschneiden",
+    "copy": "Kopieren",
+    "paste": "Einfügen",
+    "find": "Suchen",
+    "find_next": "Weitersuchen",
+    "find_previous": "Rückwärtssuchen",
+    "terminal": "Terminal",
+    "split_horizontal": "Horizontal teilen",
+    "split_vertical": "Vertikal teilen",
+    "close_pane": "Bereich schließen",
+    "window": "Fenster",
+    "next_tab": "Nächster Tab",
+    "previous_tab": "Vorheriger Tab",
+    "language": "Sprache",
+    "settings": "Einstellungen",
+    "view": "Ansicht"
+  }
+}

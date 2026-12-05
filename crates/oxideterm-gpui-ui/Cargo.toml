@@ -1,0 +1,15 @@
+[lints]
+workspace = true
+
+[package]
+name = "oxideterm-gpui-ui"
+edition.workspace = true
+license.workspace = true
+version.workspace = true
+
+[dependencies]
+gpui.workspace = true
+oxideterm-theme = { path = "../oxideterm-theme" }
+
+[dev-dependencies]
+gpui = { workspace = true, features = ["test-support"] }

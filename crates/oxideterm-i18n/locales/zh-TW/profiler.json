@@ -1,0 +1,56 @@
+{
+  "profiler": {
+    "capsule": {
+      "click_expand": "點擊展開",
+      "no_data": "暫無數據",
+      "sampling": "採樣中..."
+    },
+    "detail": {
+      "load_avg": "平均負載",
+      "cpu_cores": "CPU 核心數",
+      "memory": "記憶體",
+      "source": "資料來源"
+    },
+    "panel": {
+      "disk_read": "磁碟讀取",
+      "disk_write": "磁碟寫入",
+      "session_failed": "無法建立監控工作階段。請檢查連線狀態；單通道模式還需要為獨立連線完成驗證。",
+      "sample_read_failed": "無法讀取完整的採樣結果，請重新偵測。",
+      "sample_unrecognized": "已收到採樣結果，但無法辨識主機指標。請檢查遠端系統與採樣命令的相容性。",
+      "detecting_system": "正在辨識遠端系統…",
+      "system_unavailable": "無法辨識遠端系統。請確認已開啟該主機的終端機，且伺服器允許獨立 Shell 工作階段，再重新偵測。",
+      "sampling_failed": "無法取得主機指標。請檢查伺服器的 Shell 工作階段權限與取樣指令是否可用，再重新偵測。",
+      "no_connection": "未選擇活動連線",
+      "sampling": "採樣中...",
+      "no_data": "暫無資料",
+      "system_information": "系統資訊",
+      "system": "系統",
+      "system_version": "系統版本",
+      "architecture": "系統架構",
+      "boot_time": "開機時間",
+      "uptime": "運行時長",
+      "cpu": "CPU",
+      "memory": "記憶體",
+      "disk": "磁碟",
+      "gpu": "顯示卡",
+      "gpu_memory": "顯示記憶體",
+      "gpus": "顯示卡",
+      "network": "網路 I/O",
+      "load_avg": "平均負載",
+      "rtt": "RTT 延遲",
+      "source": "資料來源",
+      "disabled": "監控已關閉",
+      "enable": "開啟採樣",
+      "swap": "交換空間",
+      "mounts": "掛載點",
+      "interfaces": "網路介面",
+      "top_processes": "高記憶體程序",
+      "source_full": "完整",
+      "source_partial": "部分",
+      "source_rtt_only": "僅 RTT",
+      "source_failed": "失敗",
+      "source_unsupported": "不支援",
+      "retry": "重新探測"
+    }
+  }
+}

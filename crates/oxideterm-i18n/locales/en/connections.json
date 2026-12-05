@@ -1,0 +1,93 @@
+{
+  "connections": {
+    "state": {
+      "connecting": "Connecting...",
+      "active": "Active",
+      "idle": "Idle",
+      "disconnecting": "Disconnecting...",
+      "disconnected": "Disconnected",
+      "error": "Error: {{error}}"
+    },
+    "events": {
+      "connection_lost_reconnecting": "Connection lost - reconnecting...",
+      "connection_closed": "Connection closed"
+    },
+    "time": {
+      "just_now": "Just now",
+      "mins_ago": "{{count}} mins ago",
+      "hrs_ago": "{{count}} hrs ago"
+    },
+    "panel": {
+      "title": "Background SSH Connections",
+      "description": "Manage active SSH connections and keep-alive settings",
+      "refresh": "Refresh",
+      "no_connections": "No active SSH connections",
+      "no_connections_hint": "New connections will appear here",
+      "terminals": "{{count}} Terminals",
+      "sftp": "{{count}} SFTP",
+      "forwards": "{{count}} Forwards",
+      "created": "Created: {{time}}",
+      "idle_hint": "Idle - {{keepAlive}}",
+      "keep_alive_enabled": "Keep Alive",
+      "disconnect_in": "Disconnect in {{min}}m"
+    },
+    "keep_alive": {
+      "enable_tooltip": "Enable Keep Alive (Never disconnect)",
+      "disable_tooltip": "Disable Keep Alive (Disconnect after {{min}}m idle)",
+      "legend_enabled": "Keep Alive: Never auto-disconnect",
+      "legend_disabled": "Standard: Auto-disconnect after {{min}} mins idle",
+      "global_never_tooltip": "Global setting: never timeout"
+    },
+    "monitor": {
+      "title": "Connection Pool",
+      "loading": "Loading stats...",
+      "idle_timeout": "Idle: {{min}}min",
+      "idle_timeout_immediate": "Idle: Disconnect immediately",
+      "idle_timeout_never": "Idle: Never",
+      "active": "Active",
+      "idle": "Idle",
+      "reconnecting": "Reconnecting",
+      "link_down": "Link Down",
+      "terminals": "Terminals",
+      "sftp": "SFTP",
+      "forwards": "Forwards",
+      "summary": "Total: {{total}} connections • Refs: {{refs}}",
+      "live": "Live",
+      "overview_pool_usage": "Pool usage",
+      "overview_consumers": "Consumers",
+      "overview_attention": "Needs attention",
+      "overview_healthy": "No reconnecting or broken connections",
+      "overview_error": "Error",
+      "overview_refresh_interval": "Updates every {{seconds}} seconds",
+      "topology_nodes_edges": "Nodes: {{nodes}} • Edges: {{edges}}",
+      "topology_roots_children": "{{roots}} roots / {{children}} children",
+      "ide": "IDE"
+    },
+    "status": {
+      "reconnecting_title": "Connection Reconnecting",
+      "reconnecting_wait": "The connection is being restored. Please wait and try again.",
+      "reconnect_unstable": "Connection Unstable",
+      "try_again_later": "The connection has not stabilized. Please try again later.",
+      "connection_failed": "Connection Failed",
+      "no_connection_id": "No connection ID was assigned after reconnect."
+    },
+    "failedFetchStats": "Failed to fetch stats",
+      "ble": {
+        "resolve": {
+              "no_adapters": "no Bluetooth adapters available",
+              "adapter_open_failed": "BLE adapter open failed: {error}",
+              "device_enumeration_failed": "BLE device enumeration failed: {error}",
+              "scan_failed": "BLE scan failed: {error}",
+              "no_device_matched": "no BLE device in range matched the profile ({identity})",
+              "ambiguous_device": "Multiple BLE devices match {identity}; select a device from a fresh scan.",
+              "device_busy": "This BLE device ({device}) is already open; close its terminal before opening it again.",
+              "cancelled": "BLE connection cancelled",
+              "connect_failed": "BLE connect failed: {error}",
+              "service_discovery_failed": "service discovery failed: {error}",
+              "service_mismatch": "device matched but does not advertise the target service {uuid}",
+              "direct_connect_failed": "Direct connect to {identity} failed: {reason}. Retry, or scan for the device via a new connection.",
+              "invalid_service_uuid": "invalid service UUID: {uuid}"
+        }
+      }
+  }
+}

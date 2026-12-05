@@ -1,0 +1,104 @@
+OxideTerm
+Copyright (c) 2026 OxideTerm contributors.
+
+This project includes code, assets, or protocol implementations from the
+following projects:
+
+Generated dependency notices are maintained separately:
+
+- THIRD_PARTY_NOTICES.md covers the native Rust workspace.
+- agent/THIRD_PARTY_NOTICES.md covers the standalone remote agent.
+
+Regenerate them with:
+
+- python3 scripts/release/generate_third_party_notices.py --cwd . --output THIRD_PARTY_NOTICES.md --title "Third-Party Notices (Native / Rust Workspace)" --exclude-prefix oxideterm-
+- python3 scripts/release/generate_third_party_notices.py --cwd agent --output THIRD_PARTY_NOTICES.md --title "Third-Party Notices (OxideTerm Agent)" --exclude-name oxideterm-agent
+
+Bundled background artwork
+Copyright (c) 2026 OxideTerm contributors.
+Licensed under the Creative Commons Attribution 4.0 International license
+(CC BY 4.0). The license applies to the artwork's copyright and similar rights;
+it does not grant trademark rights in the OxideTerm name or project marks.
+The bundled Oxide Ambient, Oxide Nocturne, and Oxide Verdant backgrounds are
+project artwork rather than third-party assets. Oxide Nocturne and Oxide
+Verdant were generated for the project with OpenAI image generation and then
+selected, edited, and encoded by OxideTerm contributors. Detailed provenance
+and file hashes are recorded in
+crates/oxideterm-gpui-app/resources/backgrounds/LICENSE.md and shipped as
+BACKGROUND-ASSETS-LICENSE.md.
+
+Alacritty
+Copyright 2016-2025 The Alacritty Project Contributors.
+Licensed under the Apache License, Version 2.0.
+Used through the alacritty_terminal crate for terminal emulation, PTY state,
+and terminal protocol behavior.
+The native local graphics PTY loop adapts Alacritty's event-loop structure
+under the same Apache-2.0 OR MIT terms, with OxideTerm-specific graphics
+protocol interception added before ANSI parsing.
+
+Lucide
+Copyright (c) 2020, Lucide Contributors.
+Licensed under the ISC License.
+Used for the native workspace sidebar and toolbar SVG icons.
+
+Material Icon Theme
+Copyright (c) 2025 Material Extensions.
+Licensed under the MIT License.
+Version 5.38.1 SVG assets and file/folder associations are used across native
+file lists. Full license text is in
+licenses/third-party/MATERIAL-ICON-THEME-LICENSE-MIT and is shipped with binaries.
+Source hashes and SVG sizing adjustments are recorded in
+crates/oxideterm-gpui-ui/resources/material-icons/SOURCE.md.
+
+GPUI / GPUI-pre / GPUI-CE
+Copyright 2022-2025 Zed Industries, Inc.
+Additional GPUI-CE contributions are included under the same license.
+Licensed under the Apache License, Version 2.0.
+Based on Longbridge's gpui-pre 0.3.7 packages, built from
+https://github.com/zed-industries/zed at commit
+1a28cff4b409169bac058bca40dfbfeb7621d19b, retaining selected GPUI-CE capabilities
+from https://github.com/gpui-ce/gpui-ce at commit
+9949f8b2d27bb1d6dbc1efe90be039634cf1fb6b. OxideTerm modifications are
+recorded in crates/gpui-pre/gpui/OXIDETERM_PATCHES.md.
+
+IBM Plex Sans and Lilex
+The GPUI regression suite includes IBM Plex Sans and Lilex test fonts.
+Both are licensed under the SIL Open Font License, Version 1.1; their license
+texts are stored beside the font files under assets/fonts.
+
+Microsoft Terminal
+Copyright (c) Microsoft Corporation.
+Licensed under the MIT License.
+GPUI text contrast and gamma correction code is adapted from Microsoft
+Terminal commit 1283c0f5b99a2961673249fa77c6b986efb5086c. The complete license
+is shipped as MICROSOFT-TERMINAL-LICENSE-MIT.
+Windows packages also include Microsoft.Windows.Console.ConPTY 1.24.260710001
+(conpty.dll and OpenConsole.exe) from the official NuGet package, under the
+same MIT license.
+
+Linux graphics runtime
+The GPUI WGPU backend loads Vulkan and OpenGL/EGL loaders at runtime. As a
+result, libvulkan.so.1 and libEGL.so.1 may not appear in link-time dependency
+scans such as ldd, dpkg-shlibdeps, or RPM automatic dependency generation.
+Debian and RPM packages recommend the corresponding system loaders. The
+AppImage does not bundle system GPU loaders or drivers; the host or virtual
+machine must provide a compatible graphics stack.
+
+Russh
+Copyright 2016 Pierre-Étienne Meunier.
+Copyright 2024-2026 Eugeny contributors and Russh contributors.
+Licensed under the Apache License, Version 2.0.
+Consumed from OxideTerm's maintained fork (https://github.com/AnalyseDeCircuit/russh),
+based on upstream Russh 0.65.0 (https://github.com/warp-tech/russh).
+The fork history was extracted from the application's former vendored copy,
+derived from Eugeny's Russh and Pierre-Étienne Meunier's Thrussh/Russh lineage.
+Original source copyright and license headers are preserved in the fork.
+
+Linux distribution icons
+Debian, Gentoo, NixOS, and Rocky Linux artwork is bundled under its respective
+Creative Commons license. Linux Mint artwork is used under the project-specific
+logo permission in its official FAQ. Ubuntu and Arch Linux artwork is displayed
+to identify matching systems, subject to their respective brand policies.
+See DISTRO-ICONS-NOTICE.md for sources, changes, file hashes, and trademark
+guidance. The complete CC BY 4.0, CC BY-SA 2.5, CC BY-SA 3.0, and CC BY-SA 4.0
+license texts accompany release packages.

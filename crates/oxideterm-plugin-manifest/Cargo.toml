@@ -1,0 +1,15 @@
+[lints]
+workspace = true
+
+[package]
+name = "oxideterm-plugin-manifest"
+edition.workspace = true
+license.workspace = true
+version.workspace = true
+
+[dependencies]
+chrono.workspace = true
+oxideterm-remote-desktop = { path = "../oxideterm-remote-desktop" }
+uuid.workspace = true
+serde.workspace = true
+serde_json.workspace = true

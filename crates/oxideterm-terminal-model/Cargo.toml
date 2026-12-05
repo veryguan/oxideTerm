@@ -1,0 +1,11 @@
+[lints]
+workspace = true
+
+[package]
+name = "oxideterm-terminal-model"
+edition.workspace = true
+license.workspace = true
+version.workspace = true
+
+[dependencies]
+foldhash = "0.2"

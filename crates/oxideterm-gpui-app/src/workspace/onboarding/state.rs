@@ -1,0 +1,81 @@
+use super::*;
+
+pub(in crate::workspace) use oxideterm_gpui_onboarding::{ONBOARDING_TOTAL_STEPS, OnboardingStep};
+
+#[derive(Clone)]
+pub(in crate::workspace) struct OnboardingState {
+    pub(in crate::workspace) open: bool,
+    pub(in crate::workspace) save_failed: bool,
+    pub(in crate::workspace) step: usize,
+    pub(in crate::workspace) disclaimer_accepted: bool,
+    pub(in crate::workspace) ai_opt_in: bool,
+    pub(in crate::workspace) tool_use_opt_in: bool,
+    pub(in crate::workspace) import_state: OnboardingImportState,
+    pub(in crate::workspace) imported_count: usize,
+    pub(in crate::workspace) host_count: Option<usize>,
+}
+
+impl OnboardingState {
+    pub(in crate::workspace) fn from_settings(settings: &PersistedSettings) -> Self {
+        Self {
+            open: !settings.onboarding_completed,
+            save_failed: false,
+            step: 0,
+            disclaimer_accepted: disclaimer_accepted_from_settings(settings),
+            ai_opt_in: settings.ai.enabled,
+            tool_use_opt_in: settings.ai.enabled && settings.ai.tool_use.enabled,
+            import_state: OnboardingImportState::Idle,
+            imported_count: 0,
+            host_count: None,
+        }
+    }
+
+    pub(in crate::workspace) fn reset_for_open(&mut self, settings: &PersistedSettings) {
+        self.open = true;
+        self.save_failed = false;
+        self.step = 0;
+        self.disclaimer_accepted = disclaimer_accepted_from_settings(settings);
+        self.ai_opt_in = settings.ai.enabled;
+        self.tool_use_opt_in = settings.ai.enabled && settings.ai.tool_use.enabled;
+        self.import_state = OnboardingImportState::Idle;
+        self.imported_count = 0;
+        self.host_count = None;
+    }
+}
+
+fn disclaimer_accepted_from_settings(settings: &PersistedSettings) -> bool {
+    // Completed legacy onboarding flows necessarily passed the disclaimer step.
+    settings.onboarding_disclaimer_accepted || settings.onboarding_completed
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(in crate::workspace) enum OnboardingImportState {
+    Idle,
+    Loading,
+    Done,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::disclaimer_accepted_from_settings;
+    use oxideterm_settings::PersistedSettings;
+
+    #[test]
+    fn persisted_and_legacy_onboarding_accept_the_disclaimer() {
+        for mut settings in [
+            PersistedSettings {
+                onboarding_disclaimer_accepted: true,
+                ..PersistedSettings::default()
+            },
+            PersistedSettings {
+                onboarding_completed: true,
+                ..PersistedSettings::default()
+            },
+        ] {
+            assert!(disclaimer_accepted_from_settings(&settings));
+            settings.onboarding_disclaimer_accepted = false;
+            settings.onboarding_completed = false;
+            assert!(!disclaimer_accepted_from_settings(&settings));
+        }
+    }
+}

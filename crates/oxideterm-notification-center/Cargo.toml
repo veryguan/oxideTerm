@@ -1,0 +1,11 @@
+[lints]
+workspace = true
+
+[package]
+name = "oxideterm-notification-center"
+edition.workspace = true
+license.workspace = true
+version.workspace = true
+
+[dependencies]
+web-time.workspace = true

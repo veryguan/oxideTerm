@@ -1,0 +1,56 @@
+{
+  "profiler": {
+    "capsule": {
+      "click_expand": "Clique para expandir",
+      "no_data": "Sem dados",
+      "sampling": "Amostrando..."
+    },
+    "detail": {
+      "load_avg": "Carga méd.",
+      "cpu_cores": "Núcleos CPU",
+      "memory": "Memória",
+      "source": "Fonte"
+    },
+    "panel": {
+      "disk_read": "Leitura de disco",
+      "disk_write": "Gravação em disco",
+      "session_failed": "Não foi possível abrir uma sessão de monitoramento. Verifique a conexão; o modo de canal único também exige autenticação de uma conexão separada.",
+      "sample_read_failed": "Não foi possível ler uma amostra completa. Tente detectar novamente.",
+      "sample_unrecognized": "Uma amostra foi recebida, mas nenhuma métrica do host foi reconhecida. Verifique a compatibilidade do sistema remoto e dos comandos de amostragem.",
+      "detecting_system": "Identificando o sistema remoto…",
+      "system_unavailable": "Não foi possível identificar o sistema remoto. Abra um terminal para este host, verifique se o servidor permite sessões de shell separadas e tente novamente.",
+      "sampling_failed": "Não foi possível coletar as métricas do host. Verifique as permissões das sessões de shell e a disponibilidade dos comandos de amostragem no servidor e tente novamente.",
+      "no_connection": "Nenhuma conexão ativa selecionada",
+      "sampling": "Amostrando...",
+      "no_data": "Sem dados",
+      "system_information": "Informações do sistema",
+      "system": "Sistema",
+      "system_version": "Versão do sistema",
+      "architecture": "Arquitetura",
+      "boot_time": "Hora de inicialização",
+      "uptime": "Tempo de atividade",
+      "cpu": "CPU",
+      "memory": "Memória",
+      "disk": "Disco",
+      "gpu": "GPU",
+      "gpu_memory": "Memória da GPU",
+      "gpus": "GPUs",
+      "network": "E/S de Rede",
+      "load_avg": "Carga média",
+      "rtt": "Latência RTT",
+      "source": "Fonte",
+      "disabled": "Monitoramento desativado",
+      "enable": "Ativar amostragem",
+      "swap": "Swap",
+      "mounts": "Montagens",
+      "interfaces": "Interfaces de rede",
+      "top_processes": "Processos por memória",
+      "source_full": "Completo",
+      "source_partial": "Parcial",
+      "source_rtt_only": "Somente RTT",
+      "source_failed": "Falhou",
+      "source_unsupported": "Sem suporte",
+      "retry": "Detectar novamente"
+    }
+  }
+}

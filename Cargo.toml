@@ -1,0 +1,491 @@
+[workspace]
+members = [
+  "crates/oxideterm-image-decoder",
+  "crates/oxideterm-background-media",
+  "crates/oxideterm-docker",
+  "crates/oxideterm-gpui-background",
+  "crates/fernomade/crypto",
+  "crates/fernomade/predict",
+  "crates/fernomade/runtime",
+  "crates/fernomade/session",
+  "crates/fernomade/state",
+  "crates/fernomade/wire",
+  "crates/oxideterm-mosh",
+  "crates/oxideterm-atomic-file",
+  "crates/oxideterm-app-lock",
+  "crates/oxideterm-ble",
+  "crates/oxideterm-gpui-markdown",
+  "crates/oxideterm-gpui-ai",
+  "crates/oxideterm-cli",
+  "crates/oxideterm-pcm-audio",
+  "crates/oxideterm-gpui-cloud-sync",
+  "crates/oxideterm-gpui-connections",
+  "crates/oxideterm-gpui-forwards",
+  "crates/oxideterm-gpui-host-tools",
+  "crates/oxideterm-gpui-onboarding",
+  "crates/oxideterm-gpui-quick-commands",
+  "crates/oxideterm-gpui-command-sender",
+  "crates/oxideterm-gpui-file-manager",
+  "crates/oxideterm-gpui-sftp",
+  "crates/oxideterm-gpui-remote-desktop",
+  "crates/oxideterm-gpui-platform",
+  "crates/oxideterm-gpui-settings-view",
+  "crates/oxideterm-gpui-terminal",
+  "crates/oxideterm-gpui-terminal-view",
+  "crates/oxideterm-gpui-ui",
+  "crates/oxideterm-gpui-shell",
+  "crates/oxideterm-gpui-web",
+  "crates/oxideterm-environment",
+  "crates/oxideterm-local-command",
+  "crates/oxideterm-plugin-host-api",
+  "crates/oxideterm-plugin-manifest",
+  "crates/oxideterm-plugin-protocol",
+  "crates/oxideterm-plugin-registry",
+  "crates/oxideterm-plugin-wasm-runtime",
+  "crates/oxideterm-ai",
+  "crates/oxideterm-ai-tasks",
+  "crates/oxideterm-skills",
+  "crates/oxideterm-acp-host-tools",
+  "crates/oxideterm-public-mcp",
+  "crates/oxideterm-public-mcp-host",
+  "crates/oxideterm-editor-core",
+  "crates/oxideterm-editor-syntax",
+  "crates/oxideterm-gpui-editor",
+  "crates/oxideterm-gpui-ide",
+  "crates/oxideterm-connections",
+  "crates/oxideterm-discovery",
+  "crates/oxideterm-desktop-presence",
+  "crates/oxideterm-quick-commands",
+  "crates/oxideterm-connection-monitor",
+  "crates/oxideterm-notification-center",
+  "crates/oxideterm-audit",
+  "crates/oxideterm-network-proxy",
+  "crates/oxideterm-topology",
+  "crates/oxideterm-backend-classification",
+  "crates/oxideterm-cloud-sync",
+  "crates/oxideterm-ide-core",
+  "crates/oxideterm-ide-fs",
+  "crates/oxideterm-forwarding",
+  "crates/oxideterm-preview",
+  "crates/oxideterm-portable-runtime",
+  "crates/oxideterm-secret-store",
+  "crates/oxideterm-update",
+  "crates/oxideterm-i18n",
+  "crates/oxideterm-local-files",
+  "crates/oxideterm-modem-transfer",
+  "crates/oxideterm-wsl-graphics",
+  "crates/oxideterm-gpui-app",
+  "crates/oxideterm-gpui-audit",
+  "crates/oxideterm-render-policy",
+  "crates/oxideterm-remote-desktop",
+  "crates/oxideterm-settings",
+  "crates/oxideterm-settings-model",
+  "crates/oxideterm-session-adapter",
+  "crates/oxideterm-sftp",
+  "crates/oxideterm-ftp",
+  "crates/oxideterm-ssh-launch",
+  "crates/oxideterm-ssh",
+  "crates/oxideterm-security-key",
+  "crates/oxideterm-terminal",
+  "crates/oxideterm-terminal-emulator",
+  "crates/oxideterm-terminal-recording",
+  "crates/oxideterm-terminal-triggers",
+  "crates/oxideterm-terminal-encoding",
+  "crates/oxideterm-terminal-graphics",
+  "crates/oxideterm-terminal-model",
+  "crates/oxideterm-terminal-semantic",
+  "crates/oxideterm-terminal-unicode",
+  "crates/oxideterm-theme",
+  "crates/oxideterm-tmux",
+  "crates/oxideterm-trzsz",
+  "crates/oxideterm-workspace",
+  "crates/oxideterm-x11-forwarding",
+  "crates/alacritty-terminal",
+  "crates/vte",
+  "crates/gpui-pre/gpui",
+  "crates/gpui-pre/gpui_apple",
+  "crates/gpui-pre/gpui_linux",
+  "crates/gpui-pre/gpui_macos",
+  "crates/gpui-pre/gpui_web",
+  "crates/gpui-pre/gpui_wgpu",
+  "crates/gpui-pre/gpui_windows",
+  "crates/gpui-pre/xim-ctext",
+  "crates/gpui-pre/zed-xim",
+  "crates/russh-sftp",
+]
+default-members = ["crates/oxideterm-gpui-app"]
+resolver = "2"
+
+[patch.crates-io]
+xim-ctext = { path = "crates/gpui-pre/xim-ctext" }
+zed-xim = { path = "crates/gpui-pre/zed-xim" }
+alacritty_terminal = { path = "crates/alacritty-terminal" }
+gpui-pre = { path = "crates/gpui-pre/gpui" }
+gpui-pre-apple = { path = "crates/gpui-pre/gpui_apple" }
+gpui-pre-macos = { path = "crates/gpui-pre/gpui_macos" }
+gpui-pre-windows = { path = "crates/gpui-pre/gpui_windows" }
+gpui-pre-linux = { path = "crates/gpui-pre/gpui_linux" }
+gpui-pre-web = { path = "crates/gpui-pre/gpui_web" }
+gpui-pre-wgpu = { path = "crates/gpui-pre/gpui_wgpu" }
+# Keep the SSH protocol fork independent from application lint and test targets.
+russh = { git = "https://github.com/AnalyseDeCircuit/russh", rev = "8daa445111d89e35fda56507e060c450d5347501" }
+russh-sftp = { path = "crates/russh-sftp" }
+vte = { path = "crates/vte" }
+
+[workspace.package]
+edition = "2024"
+license = "GPL-3.0-only"
+publish = false
+version = "1.0.0"
+
+[workspace.dependencies]
+accesskit = { version = "0.24.0", features = ["enumn"] }
+accesskit_macos = "0.26.0"
+accesskit_unix = "0.22.0"
+accesskit_windows = "0.32.1"
+alacritty_terminal = "0.26.0"
+agent-client-protocol = { version = "=2.0.0", features = ["unstable"] }
+anyhow = "1.0"
+ashpd = { version = "0.13", default-features = false, features = ["async-io", "notification", "open_uri", "file_chooser", "settings", "trash"] }
+async-channel = "2.5.0"
+async-task = "4.7"
+async-trait = "0.1"
+aes = { version = "0.8.4", features = ["zeroize"] }
+async-process = "2.5"
+argon2 = { version = "0.5", default-features = false, features = ["std"] }
+base64 = "0.22"
+backtrace = "0.3"
+bitflags = "2.6.0"
+block = "0.1"
+btleplug = "0.13"
+block2 = "0.6"
+bytes = "1.11"
+chacha20poly1305 = "0.10"
+chrono = { version = "0.4", features = ["serde"] }
+clap = { version = "4.5", features = ["derive", "env"] }
+clap_complete = "4.5"
+cocoa = "=0.26.0"
+cocoa-foundation = "=0.2.0"
+cbindgen = { version = "0.28.0", default-features = false }
+crossbeam-channel = "0.5"
+core-foundation = "=0.10.0"
+core-foundation-sys = "0.8.6"
+core-graphics = "0.24"
+core-text = "21"
+core-video = { version = "0.5.2", features = ["metal"] }
+criterion = { version = "0.5", features = ["html_reports"] }
+ctor = "1.0.6"
+dashmap = "6.1"
+dbus = "0.9"
+derive_more = { version = "2.1.1", features = ["add", "add_assign", "deref", "deref_mut", "display", "from_str", "mul", "mul_assign", "not"] }
+dirs = "5"
+dunce = "1.0"
+encoding_rs = "0.8"
+env_logger = "0.11"
+etagere = "0.2"
+foreign-types = "0.5"
+futures-util = "0.3"
+futures = "0.3"
+futures-concurrency = "7.7.1"
+fs2 = "0.4"
+flate2 = { version = "1.1.9", default-features = false, features = ["zlib-rs"] }
+foldhash = "0.2"
+gpui = { package = "gpui-pre", version = "=0.3.12" }
+gpui_platform = { package = "gpui-pre-platform", version = "=0.3.12", features = ["font-kit", "wayland", "x11"] }
+hdrhistogram = "7"
+heapless = "0.9.2"
+heck = "0.5"
+http = "1.3"
+http-body-util = "0.1"
+hyper = { version = "1.9", features = ["http1", "server"] }
+hyper-util = { version = "0.1", features = ["server", "tokio"] }
+icy_sixel = "0.5.0"
+image = "0.25.10"
+inventory = "0.3.19"
+itertools = "0.14.0"
+keyring = { version = "3", features = ["apple-native", "windows-native", "sync-secret-service"] }
+libc = "0.2"
+log = { version = "0.4.16", features = ["kv_unstable_serde", "serde"] }
+mach2 = "0.5"
+memchr = "2.7"
+memmap2 = "0.9"
+metal = "0.33"
+minisign-verify = "0.2"
+notify-rust = "4"
+objc = "0.2"
+objc2 = "0.6"
+objc2-foundation = { version = "=0.3.2", default-features = false, features = ["NSArray", "NSAttributedString", "NSBundle", "NSCoder", "NSData", "NSDate", "NSDictionary", "NSEnumerator", "NSError", "NSGeometry", "NSNotification", "NSNull", "NSObjCRuntime", "NSObject", "NSProcessInfo", "NSRange", "NSRunLoop", "NSSet", "NSString", "NSURL", "NSUndoManager", "NSValue", "objc2-core-foundation", "std"] }
+objc2-user-notifications = "0.3"
+objc2-app-kit = { version = "0.3", default-features = false, features = ["NSButton", "NSControl", "NSGraphics", "NSResponder", "NSView", "NSWindow"] }
+ocb3 = { version = "0.1.0", default-features = false, features = ["alloc"] }
+palette = { version = "0.7.6", features = ["serializing"] }
+parking_lot = "0.12"
+pathfinder_geometry = "0.5"
+percent-encoding = "2.3"
+polling = "3.11"
+pollster = "0.4.0"
+postage = { version = "0.5", features = ["futures-traits"] }
+pretty_assertions = { version = "1.3.0", features = ["unstable"] }
+proc-macro2 = "1.0.93"
+profiling = "1"
+proptest = { version = "1.10", features = ["attr-macro"] }
+prost = "0.14.4"
+quote = "1.0.9"
+quick-xml = "0.39"
+raw-window-handle = "0.6"
+regex = "1.12"
+rand = "0.8"
+rand10 = { package = "rand", version = "0.10" }
+# `system-proxy` lets the updater's explicit System proxy mode read OS proxy
+# settings instead of only inheriting environment variables.
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls-native-roots", "socks", "stream", "system-proxy"] }
+rmcp = { version = "3.1.2", default-features = false, features = ["server", "transport-streamable-http-server"] }
+rmp-serde = "1"
+russh = { version = "=0.65.4", features = ["des"] }
+scap = { version = "0.0.8-zed", package = "zed-scap", default-features = false }
+schemars = { version = "1.0", features = ["indexmap2"] }
+semver = { version = "1.0", features = ["serde"] }
+serde = { version = "1.0", features = ["derive", "rc"] }
+serde_json = { version = "1.0", features = ["preserve_order", "raw_value"] }
+serde_yaml = "0.9"
+sha2 = "0.10"
+signature = "3"
+serialport = "4"
+slotmap = "1.0.6"
+smallvec = { version = "1.6", features = ["union", "const_new"] }
+smol = "2.0"
+swash = "0.2.6"
+ssh-encoding = "0.3"
+stacksafe = "1.0"
+strum = { version = "0.27.2", features = ["derive"] }
+subtle = "2.5"
+syn = { version = "2.0.101", features = ["full", "extra-traits", "visit-mut"] }
+sys-locale = "0.3"
+sysinfo = { version = "0.33", default-features = false, features = ["disk", "system"] }
+thiserror = "2.0"
+libgssapi = "0.11"
+tokio = { version = "1.52", features = ["rt-multi-thread", "sync", "time", "io-util", "net", "fs", "process", "macros"] }
+tokio-util = { version = "0.7", features = ["rt"] }
+tower-service = "0.3"
+tracing = "0.1"
+tracing-appender = "0.2"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt"] }
+tree-sitter = { version = "0.27.0", features = ["wasm"] }
+tree-sitter-bash = "0.23.3"
+tree-sitter-cmake = "0.7.1"
+tree-sitter-diff = "0.1.0"
+tree-sitter-containerfile = "0.8.0"
+tree-sitter-fish = "3.6.0"
+tree-sitter-json = "0.24.8"
+tree-sitter-lua = "0.5.0"
+tree-sitter-make = "1.1.1"
+tree-sitter-md = "0.5.3"
+tree-sitter-powershell = "0.26.4"
+tree-sitter-python = "0.23.6"
+tree-sitter-sequel = "0.3.11"
+tree-sitter-toml-ng = "0.7.0"
+tree-sitter-yaml = "0.7.2"
+tree-sitter-zsh = "0.63.4"
+unicode-bidi = "0.3"
+unicode-normalization = "0.1"
+unicode-segmentation = "1.12"
+unicode-width = "0.2.2"
+url = "2.2"
+vt100 = "0.16.2"
+vte = "0.15.0"
+uuid = { version = "1.23", features = ["v4", "v5", "v7", "serde"] }
+wasm-bindgen = "0.2.120"
+wasm-bindgen-futures = "0.4"
+js-sys = "0.3"
+wasmtime = { version = "48.0.1", default-features = false, features = ["cranelift", "runtime", "std"] }
+wasmtime-wasi = { version = "48.0.1", default-features = false, features = ["p1"] }
+windows = { version = "0.61", features = [
+  "Data_Xml_Dom",
+  "Foundation_Numerics",
+  "Globalization_DateTimeFormatting",
+  "Storage_Search",
+  "Storage_Streams",
+  "UI_Notifications",
+  "UI_ViewManagement",
+  "Wdk_System_SystemServices",
+  "Win32_Foundation",
+  "Win32_Globalization",
+  "Win32_Graphics_Direct3D",
+  "Win32_Graphics_Direct3D11",
+  "Win32_Graphics_Direct3D_Fxc",
+  "Win32_Graphics_DirectComposition",
+  "Win32_Graphics_DirectWrite",
+  "Win32_Graphics_DirectManipulation",
+  "Win32_Graphics_Dwm",
+  "Win32_Graphics_Dxgi",
+  "Win32_Graphics_Dxgi_Common",
+  "Win32_Graphics_Gdi",
+  "Win32_Graphics_Imaging",
+  "Win32_Graphics_Hlsl",
+  "Win32_Media",
+  "Win32_Networking_WinSock",
+  "Win32_Security",
+  "Win32_Security_Authentication_Identity",
+  "Win32_Security_Credentials",
+  "Win32_Security_Cryptography",
+  "Win32_Storage_FileSystem",
+  "Win32_Storage_Packaging_Appx",
+  "Win32_System_Com",
+  "Win32_System_Com_StructuredStorage",
+  "Win32_System_Console",
+  "Win32_System_DataExchange",
+  "Win32_System_Diagnostics_Debug",
+  "Win32_System_IO",
+  "Win32_System_LibraryLoader",
+  "Win32_System_Memory",
+  "Win32_System_Ole",
+  "Win32_System_Performance",
+  "Win32_System_Pipes",
+  "Win32_System_RestartManager",
+  "Win32_System_SystemInformation",
+  "Win32_System_SystemServices",
+  "Win32_System_Threading",
+  "Win32_System_Variant",
+  "Win32_System_WinRT",
+  "Win32_UI_Controls",
+  "Win32_UI_HiDpi",
+  "Win32_UI_Input_Ime",
+  "Win32_UI_Input_KeyboardAndMouse",
+  "Win32_UI_Input_Pointer",
+  "Win32_UI_Shell",
+  "Win32_UI_Shell_Common",
+  "Win32_UI_Shell_PropertiesSystem",
+  "Win32_UI_WindowsAndMessaging",
+] }
+windows-core = "0.61"
+web-time = "1.1.0"
+wgpu = "30.0.1"
+whoami = "1.6"
+zeroize = { version = "1.8", features = ["serde"] }
+zip = { version = "2.0", default-features = false, features = ["deflate", "time"] }
+
+[workspace.lints.rust]
+unexpected_cfgs = { level = "allow" }
+
+[workspace.lints.clippy]
+dbg_macro = "deny"
+todo = "deny"
+declare_interior_mutable_const = "deny"
+redundant_clone = "deny"
+disallowed_methods = "deny"
+style = { level = "allow", priority = -1 }
+type_complexity = "allow"
+let_underscore_future = "allow"
+single_range_in_vec_init = "allow"
+too_many_arguments = "allow"
+large_enum_variant = "allow"
+nonminimal_bool = "allow"
+
+[profile.release]
+lto = "thin"
+strip = true
+# Preserve unwinding so catch_unwind isolation in SSH/BLE/plugin workers and Tokio tasks remains active.
+panic = "unwind"
+opt-level = 3
+
+# Optimize non-hot-path Wasmtime/Cranelift codegen and Tree-sitter grammar crates for binary size.
+# Cranelift dominates binary size via codegen tables and compiler passes, while Tree-sitter grammar
+# crates forward OPT_LEVEL="s" (-Os) to their bundled C parsers/scanners; keeping hot rendering and
+# terminal crates at opt-level = 3 preserves runtime responsiveness.
+[profile.release.package]
+cranelift-assembler-x64 = { opt-level = "s" }
+cranelift-bforest = { opt-level = "s" }
+cranelift-bitset = { opt-level = "s" }
+cranelift-codegen = { opt-level = "s" }
+cranelift-codegen-shared = { opt-level = "s" }
+cranelift-control = { opt-level = "s" }
+cranelift-entity = { opt-level = "s" }
+cranelift-frontend = { opt-level = "s" }
+cranelift-native = { opt-level = "s" }
+regalloc2 = { opt-level = "s" }
+wasmparser = { opt-level = "s" }
+wasmtime = { opt-level = "s" }
+wasmtime-c-api-impl = { opt-level = "s" }
+wasmtime-environ = { opt-level = "s" }
+wasmtime-internal-component-util = { opt-level = "s" }
+wasmtime-internal-core = { opt-level = "s" }
+wasmtime-internal-cranelift = { opt-level = "s" }
+wasmtime-internal-fiber = { opt-level = "s" }
+wasmtime-internal-jit-debug = { opt-level = "s" }
+wasmtime-internal-unwinder = { opt-level = "s" }
+wasmtime-wasi = { opt-level = "s" }
+wasmtime-wasi-io = { opt-level = "s" }
+tree-sitter = { opt-level = "s" }
+tree-sitter-bash = { opt-level = "s" }
+tree-sitter-cmake = { opt-level = "s" }
+tree-sitter-containerfile = { opt-level = "s" }
+tree-sitter-diff = { opt-level = "s" }
+tree-sitter-fish = { opt-level = "s" }
+tree-sitter-json = { opt-level = "s" }
+tree-sitter-lua = { opt-level = "s" }
+tree-sitter-make = { opt-level = "s" }
+tree-sitter-md = { opt-level = "s" }
+tree-sitter-powershell = { opt-level = "s" }
+tree-sitter-python = { opt-level = "s" }
+tree-sitter-sequel = { opt-level = "s" }
+tree-sitter-toml-ng = { opt-level = "s" }
+tree-sitter-yaml = { opt-level = "s" }
+tree-sitter-zsh = { opt-level = "s" }
+
+[profile.dev]
+opt-level = 0
+# Omit dev/test DWARF debug info to cut incremental artifact size and SSD write amplification.
+debug = 0
+incremental = true
+
+# The refreshed GPUI traverses larger interaction and layout trees. Keep the default development
+# build debuggable while avoiding multi-hundred-millisecond frames in the native GUI.
+[profile.dev.package.oxideterm-gpui-app]
+opt-level = 1
+
+[profile.dev.package.gpui-pre]
+opt-level = 2
+
+[profile.dev.package.taffy]
+opt-level = 3
+
+# Background previews resize decoded frames continuously, including in development builds.
+[profile.dev.package.image]
+opt-level = 2
+
+[profile.dev.package.fast_image_resize]
+opt-level = 2
+
+[profile.dev.package.oxideterm-background-media]
+opt-level = 2
+
+[profile.dev.package.oxideterm-image-decoder]
+opt-level = 2
+
+# Remote desktop decodes, normalizes, and uploads multi-megabyte framebuffers continuously in dev builds.
+[profile.dev.package.oxideterm-remote-desktop]
+opt-level = 2
+
+[profile.dev.package.oxideterm-gpui-remote-desktop]
+opt-level = 2
+
+# GIF playback now decodes frames as they are presented, not only during initial loading.
+[profile.dev.package.gif]
+opt-level = 2
+
+[profile.dev.package.weezl]
+opt-level = 2
+
+# Terminal parsing, grid state, and regex engines run in the hot path on every output chunk
+# and rarely change; optimize them once so dev builds stay responsive without extra churn.
+[profile.dev.package.vte]
+opt-level = 2
+
+[profile.dev.package.alacritty_terminal]
+opt-level = 2
+
+[profile.dev.package.regex]
+opt-level = 2
+
+[profile.dev.package.regex-automata]
+opt-level = 2

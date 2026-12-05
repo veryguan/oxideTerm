@@ -1,0 +1,12 @@
+[lints]
+workspace = true
+
+[package]
+name = "oxideterm-tmux"
+edition.workspace = true
+license.workspace = true
+version.workspace = true
+
+[dependencies]
+memchr.workspace = true
+zeroize.workspace = true

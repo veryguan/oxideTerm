@@ -1,0 +1,101 @@
+// Copyright (C) 2026 AnalyseDeCircuit
+// SPDX-License-Identifier: GPL-3.0-only
+
+use serde::{Deserialize, Serialize};
+
+pub use crate::rag_model::{DocChunk, DocFormat, DocScope};
+
+// ═══════════════════════════════════════════════════════════════════════════
+// Core Types
+// ═══════════════════════════════════════════════════════════════════════════
+
+/// A collection of documents with a defined scope.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct DocCollection {
+    pub id: String,
+    pub name: String,
+    pub scope: DocScope,
+    pub created_at: i64,
+    pub updated_at: i64,
+}
+
+/// Metadata for an imported document.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct DocMetadata {
+    pub id: String,
+    pub collection_id: String,
+    pub title: String,
+    pub source_path: Option<String>,
+    pub format: DocFormat,
+    pub content_hash: String,
+    pub indexed_at: i64,
+    pub chunk_count: usize,
+    /// Monotonically increasing version for optimistic locking.
+    #[serde(default)]
+    pub version: u64,
+}
+
+/// Stored vector embedding for a chunk.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct EmbeddingRecord {
+    pub chunk_id: String,
+    pub vector: Vec<f32>,
+    pub model_name: String,
+    pub dimensions: usize,
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// Search Types
+// ═══════════════════════════════════════════════════════════════════════════
+
+/// A single search result with provenance.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct SearchResult {
+    pub chunk_id: String,
+    pub doc_id: String,
+    pub doc_title: String,
+    pub section_path: Option<String>,
+    pub content: String,
+    pub score: f64,
+    pub source: SearchSource,
+}
+
+/// Indicates which retrieval path produced the result.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub enum SearchSource {
+    Bm25Only,
+    VectorOnly,
+    Both,
+}
+
+/// Statistics for a collection.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct CollectionStats {
+    pub doc_count: usize,
+    pub chunk_count: usize,
+    pub embedded_chunk_count: usize,
+    pub last_updated: i64,
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// BM25 Internal Types
+// ═══════════════════════════════════════════════════════════════════════════
+
+/// A posting list entry: chunk_id + term frequency + document length.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct PostingEntry {
+    pub chunk_id: String,
+    pub tf: f32,
+    /// Token count of the chunk (for BM25 length normalization).
+    #[serde(default)]
+    pub doc_length: usize,
+}
+
+/// Global BM25 statistics.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Bm25Stats {
+    /// Total number of indexed chunks.
+    pub doc_count: usize,
+    /// Average document length in tokens.
+    pub avg_dl: f64,
+}

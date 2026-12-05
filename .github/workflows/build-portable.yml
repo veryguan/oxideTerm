@@ -1,0 +1,166 @@
+name: Build Portable (macOS & Windows)
+
+on:
+  push:
+    branches:
+      - main
+      - master
+    tags:
+      - 'G-*'
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      display_version:
+        description: 'Optional display version override (default: G-<Cargo.toml version>)'
+        required: false
+        type: string
+      create_release:
+        description: 'Publish artifacts to a GitHub Release'
+        required: false
+        default: true
+        type: boolean
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-portable
+  cancel-in-progress: true
+
+jobs:
+  resolve-version:
+    name: Resolve version
+    runs-on: ubuntu-latest
+    outputs:
+      semver: ${{ steps.meta.outputs.semver }}
+      display_version: ${{ steps.meta.outputs.display_version }}
+      should_release: ${{ steps.meta.outputs.should_release }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Compute build version
+        id: meta
+        shell: bash
+        env:
+          INPUT_VERSION: ${{ inputs.display_version }}
+          INPUT_RELEASE: ${{ inputs.create_release }}
+        run: |
+          set -euo pipefail
+          semver="$(python3 -c 'import tomllib; print(tomllib.load(open("Cargo.toml", "rb"))["workspace"]["package"]["version"])')"
+          if [[ "${GITHUB_REF_TYPE}" == "tag" ]]; then
+            display_version="${GITHUB_REF_NAME}"
+            should_release="true"
+          elif [[ -n "${INPUT_VERSION:-}" ]]; then
+            display_version="${INPUT_VERSION}"
+            should_release="${INPUT_RELEASE:-true}"
+          else
+            display_version="G-${semver}"
+            if [[ "${GITHUB_EVENT_NAME}" == "workflow_dispatch" ]]; then
+              should_release="${INPUT_RELEASE:-true}"
+            else
+              should_release="true"
+            fi
+          fi
+          echo "semver=${semver}" >> "${GITHUB_OUTPUT}"
+          echo "display_version=${display_version}" >> "${GITHUB_OUTPUT}"
+          echo "should_release=${should_release}" >> "${GITHUB_OUTPUT}"
+
+  build:
+    name: Build ${{ matrix.label }}
+    needs: resolve-version
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: macos-arm64
+            os: macos-15
+            target: aarch64-apple-darwin
+          - label: macos-x64
+            os: macos-15
+            target: x86_64-apple-darwin
+          - label: windows-x64
+            os: windows-latest
+            target: x86_64-pc-windows-msvc
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: 1.97.0
+          targets: ${{ matrix.target }}
+
+      - name: Select macOS SDK
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -d "/Applications/Xcode_26.3.app/Contents/Developer" ]]; then
+            export DEVELOPER_DIR="/Applications/Xcode_26.3.app/Contents/Developer"
+            echo "DEVELOPER_DIR=${DEVELOPER_DIR}" >> "${GITHUB_ENV}"
+          fi
+          echo "SDKROOT=$(xcrun --sdk macosx --show-sdk-path)" >> "${GITHUB_ENV}"
+          xcodebuild -version
+          xcrun --sdk macosx --show-sdk-version
+
+      - name: Rust cache
+        uses: swatinem/rust-cache@v2
+        with:
+          key: portable-${{ matrix.target }}
+          cache-on-failure: true
+
+      - name: Build zero-install portable package
+        env:
+          OXIDETERM_DISPLAY_VERSION: ${{ needs.resolve-version.outputs.display_version }}
+        run: python scripts/release/package_portable.py ${{ matrix.target }}
+
+      - name: Upload portable artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: OxideTerm-${{ needs.resolve-version.outputs.display_version }}-${{ matrix.label }}
+          path: dist/*.zip
+          if-no-files-found: error
+
+  publish-release:
+    name: Publish GitHub Release
+    needs:
+      - resolve-version
+      - build
+    if: needs.resolve-version.outputs.should_release == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download portable artifacts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: OxideTerm-*
+          path: dist-release
+          merge-multiple: true
+
+      - name: Generate SHA256 checksums
+        shell: bash
+        run: |
+          set -euo pipefail
+          (cd dist-release && sha256sum *.zip > sha256sums.txt)
+          ls -lh dist-release
+
+      - name: Create or update GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ needs.resolve-version.outputs.display_version }}
+          name: OxideTerm ${{ needs.resolve-version.outputs.display_version }} (Portable)
+          generate_release_notes: true
+          make_latest: true
+          files: |
+            dist-release/*.zip
+            dist-release/sha256sums.txt
