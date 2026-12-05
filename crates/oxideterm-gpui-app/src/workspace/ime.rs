@@ -28,7 +28,6 @@ use super::quick_commands::{
 };
 use super::session_manager::{SessionManagerInput, SessionManagerState};
 use super::sftp::SftpInput;
-use super::sidebar::{ai_input_line_index_for_offset, ai_input_visual_lines};
 use super::terminal_git::TerminalGitPanelSection;
 use oxideterm_gpui_host_tools::HostToolsPlainTextImeFrame;
 use oxideterm_gpui_settings_view::SettingsInput;

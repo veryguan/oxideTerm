@@ -300,13 +300,13 @@ impl WorkspaceApp {
                 self.show_active_input_caret(cx);
                 window.focus(&self.focus_handle, cx);
             }
-            CommandSpecsOutcome::Saved => self.push_ai_settings_toast(
+            CommandSpecsOutcome::Saved => self.push_settings_toast(
                 self.i18n.t("settings_view.terminal.command_specs_saved"),
                 TerminalNoticeVariant::Success,
                 cx,
             ),
             CommandSpecsOutcome::Error(error) => {
-                self.push_ai_settings_toast(error, TerminalNoticeVariant::Error, cx)
+                self.push_settings_toast(error, TerminalNoticeVariant::Error, cx)
             }
             CommandSpecsOutcome::Inactive => {}
         }

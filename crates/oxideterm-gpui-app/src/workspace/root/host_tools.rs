@@ -242,9 +242,7 @@ impl WorkspaceApp {
                 self.reset_standard_confirm_focus();
                 cx.notify();
             }
-            HostToolsWindowIntent::SetMonitoringEnabled { tool, enabled } => {
-                self.set_host_tool_monitoring_enabled(tool, enabled, cx);
-            }
+            HostToolsWindowIntent::SetMonitoringEnabled { .. } => {}
         }
     }
 

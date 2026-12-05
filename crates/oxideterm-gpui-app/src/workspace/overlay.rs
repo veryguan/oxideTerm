@@ -2266,11 +2266,7 @@ mod tests {
                 })).unwrap()).unwrap();
                 let registry = plugin_host::NativePluginRegistry::discover(workspace.settings_store.path());
                 workspace.plugin_entity.update(cx, |plugins, cx| plugins.replace_registry(registry, cx));
-                if let Some(agent_id) = &acp_agent_id {
-                    workspace.test_ai_acp_agent(agent_id.clone(), cx);
-                } else {
-                    workspace.show_required_plugin_notice(id, name, cx);
-                }
+                workspace.show_required_plugin_notice(id, name, cx);
                 let toast = workspace.overlay.read(cx).transients.standard_toasts.last().unwrap();
                 assert_eq!(toast.notice.title, format!("The installed {name} plugin is unavailable. Enable or update it in Plugin Manager, then retry."));
                 assert_eq!(toast.action.as_ref().unwrap().label, "Manage plugin");

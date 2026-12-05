@@ -124,13 +124,31 @@ impl WorkspaceApp {
         )
     }
 
+    pub(in crate::workspace) fn push_settings_toast(
+        &self,
+        title: String,
+        variant: TerminalNoticeVariant,
+        cx: &App,
+    ) {
+        self.push_workspace_notice(
+            TerminalNotice {
+                title,
+                description: None,
+                status_text: None,
+                progress: None,
+                variant,
+            },
+            cx,
+        );
+    }
+
     pub(in crate::workspace) fn open_help_url(
         &mut self,
         url: &'static str,
         cx: &mut Context<Self>,
     ) {
         if let Err(error) = open_external_url(url) {
-            self.push_ai_settings_toast(error.to_string(), TerminalNoticeVariant::Error, cx);
+            self.push_settings_toast(error.to_string(), TerminalNoticeVariant::Error, cx);
             cx.notify();
         }
     }
@@ -141,7 +159,7 @@ impl WorkspaceApp {
             .and_then(|()| open_path_external(&log_dir))
             .map_err(|error| error.to_string());
         if let Err(error) = opened {
-            self.push_ai_settings_toast(error, TerminalNoticeVariant::Error, cx);
+            self.push_settings_toast(error, TerminalNoticeVariant::Error, cx);
             cx.notify();
         }
     }
