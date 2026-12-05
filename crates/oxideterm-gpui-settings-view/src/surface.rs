@@ -41,15 +41,7 @@ pub use pages::{
     SettingsPageWindowAction, TriggerPageRuntime,
 };
 pub use section_cache::SettingsSectionList;
-#[cfg(target_family = "wasm")]
-mod portable;
 pub use crate::known_hosts_page::{PortableKnownHostEntry, PortableKnownHostsSnapshot};
-#[cfg(target_family = "wasm")]
-pub use portable::{
-    BrowserWallpaperGallery, PortableKnowledgeLibrary, PortableKnownHostsAction,
-    PortableProxyProbe, PortableSettingsChanged, PortableSettingsSurface, WallpaperAction,
-    WallpaperTile,
-};
 
 pub struct SettingsSurfaceFrame {
     pub tokens: ThemeTokens,

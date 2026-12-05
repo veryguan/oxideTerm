@@ -1,9 +1,8 @@
 // Copyright (C) 2026 AnalyseDeCircuit
 // SPDX-License-Identifier: GPL-3.0-only
 
-use std::{env, fs, path::Path};
+use std::env;
 
-use oxideterm_cloud_sync::state::CloudSyncPersistedState;
 use oxideterm_connections::{ConnectionStore, SavedUpstreamProxyPolicy};
 use oxideterm_settings::{
     SettingsUpstreamProxyAuth, SettingsUpstreamProxyConfig, SettingsUpstreamProxyProtocol,
@@ -13,10 +12,9 @@ use serde_json::{Value, json};
 
 use crate::{
     args::DoctorArgs,
-    cloud_sync_preview,
     error::CliResult,
     output::{self, OutputFormat},
-    paths::{self, CliPaths, default_cloud_sync_path, default_connections_path},
+    paths::{self, CliPaths, default_connections_path},
     settings,
 };
 
@@ -84,12 +82,11 @@ pub(crate) fn build_doctor_response(strict: bool, json: bool) -> DoctorResponse 
 }
 
 fn doctor_checks(json: bool) -> Vec<DoctorCheck> {
-    let mut checks = Vec::new();
-    checks.push(settings_check(json));
-    checks.push(connections_check());
-    checks.push(upstream_proxy_check(json));
-    checks.extend(cloud_sync_checks(json));
-    checks
+    vec![
+        settings_check(json),
+        connections_check(),
+        upstream_proxy_check(json),
+    ]
 }
 
 fn settings_check(json: bool) -> DoctorCheck {
@@ -319,119 +316,6 @@ fn first_non_empty(value: Option<&str>) -> Option<&str> {
     value.map(str::trim).filter(|value| !value.is_empty())
 }
 
-fn cloud_sync_checks(json: bool) -> Vec<DoctorCheck> {
-    let path = default_cloud_sync_path();
-    let mut checks = Vec::new();
-    checks.push(file_presence_check("cloudSyncFile", &path));
-    match cloud_sync_preview::load_persisted_state(&path, json) {
-        Ok(state) => {
-            checks.push(cloud_sync_state_check(&path, &state));
-            if state
-                .last_error
-                .as_deref()
-                .is_some_and(|error| !error.trim().is_empty())
-            {
-                checks.push(DoctorCheck {
-                    name: "cloudSyncLastError",
-                    severity: DoctorSeverity::Warning,
-                    ok: true,
-                    message: "cloud sync has a persisted last error".to_string(),
-                    details: json!({ "lastError": state.last_error }),
-                });
-            }
-            if cloud_sync_has_dirty(&state)
-                && !state.remote_exists
-                && state.last_known_remote_revision.is_none()
-            {
-                checks.push(DoctorCheck {
-                    name: "cloudSyncDirtyWithoutRemote",
-                    severity: DoctorSeverity::Warning,
-                    ok: true,
-                    message: "cloud sync has local dirty state but no remote baseline is recorded"
-                        .to_string(),
-                    details: json!({
-                        "localDirty": state.local_dirty,
-                        "remoteExists": state.remote_exists,
-                        "lastKnownRemoteRevision": state.last_known_remote_revision,
-                    }),
-                });
-            }
-        }
-        Err(error) => checks.push(DoctorCheck {
-            name: "cloudSyncState",
-            severity: DoctorSeverity::Error,
-            ok: false,
-            message: error.message,
-            details: json!({ "code": error.code, "path": path.display().to_string() }),
-        }),
-    }
-    checks
-}
-
-fn cloud_sync_state_check(path: &Path, state: &CloudSyncPersistedState) -> DoctorCheck {
-    let has_dirty = cloud_sync_has_dirty(state);
-    DoctorCheck {
-        name: "cloudSyncState",
-        severity: if has_dirty {
-            DoctorSeverity::Warning
-        } else {
-            DoctorSeverity::Ok
-        },
-        ok: true,
-        message: if has_dirty {
-            "cloud sync has local dirty sections".to_string()
-        } else {
-            "cloud sync state is clean".to_string()
-        },
-        details: json!({
-            "path": path.display().to_string(),
-            "localDirty": state.local_dirty,
-            "historyCount": state.sync_history.len(),
-            "rollbackBackupCount": state.rollback_backups.len(),
-            "lastKnownRemoteRevision": state.last_known_remote_revision,
-        }),
-    }
-}
-
-fn file_presence_check(name: &'static str, path: &Path) -> DoctorCheck {
-    match fs::metadata(path) {
-        Ok(metadata) => DoctorCheck {
-            name,
-            severity: DoctorSeverity::Ok,
-            ok: true,
-            message: "file exists".to_string(),
-            details: json!({
-                "path": path.display().to_string(),
-                "sizeBytes": metadata.is_file().then_some(metadata.len()),
-            }),
-        },
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => DoctorCheck {
-            name,
-            severity: DoctorSeverity::Info,
-            ok: true,
-            message: "file does not exist; defaults will be used".to_string(),
-            details: json!({ "path": path.display().to_string() }),
-        },
-        Err(error) => DoctorCheck {
-            name,
-            severity: DoctorSeverity::Error,
-            ok: false,
-            message: error.to_string(),
-            details: json!({ "path": path.display().to_string() }),
-        },
-    }
-}
-
-fn cloud_sync_has_dirty(state: &CloudSyncPersistedState) -> bool {
-    state.local_dirty
-        || state.local_dirty_sections.as_ref().is_some_and(|sections| {
-            sections.connections
-                || sections.forwards
-                || sections.app_settings.values().any(|dirty| *dirty)
-                || sections.plugin_settings.values().any(|dirty| *dirty)
-        })
-}
-
 fn summarize_checks(checks: &[DoctorCheck]) -> DoctorSummary {
     let mut summary = DoctorSummary::default();
     for check in checks {
@@ -481,25 +365,11 @@ fn severity_label(severity: DoctorSeverity) -> &'static str {
 
 #[cfg(test)]
 mod tests {
-    use oxideterm_cloud_sync::StructuredDirtySections;
     use oxideterm_connections::{
         SavedUpstreamProxyAuth, SavedUpstreamProxyConfig, SavedUpstreamProxyProtocol,
     };
 
     use super::*;
-
-    #[test]
-    fn dirty_cloud_sync_state_is_detected() {
-        let state = CloudSyncPersistedState {
-            local_dirty_sections: Some(StructuredDirtySections {
-                connections: true,
-                ..StructuredDirtySections::default()
-            }),
-            ..CloudSyncPersistedState::default()
-        };
-
-        assert!(cloud_sync_has_dirty(&state));
-    }
 
     #[test]
     fn summary_counts_severities_and_strict_mode_rejects_warnings() {

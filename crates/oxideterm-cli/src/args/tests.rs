@@ -34,13 +34,6 @@ fn parses_connection_uri_launch_without_exposing_it_in_debug_output() {
 
 #[test]
 fn parses_json_only_commands() {
-    let cloud_sync_status = Cli::parse_from(["oxideterm", "cloud-sync", "status", "--json"]);
-    assert!(matches!(
-        cloud_sync_status.command,
-        Command::CloudSync(command)
-            if matches!(&command.action, CloudSyncAction::Status(args) if args.json)
-    ));
-
     let settings_sections = Cli::parse_from(["oxideterm", "settings", "sections", "--json"]);
     assert!(matches!(
         settings_sections.command,
@@ -57,54 +50,6 @@ fn parses_json_only_commands() {
         Command::Backup(command)
             if matches!(&command.action, BackupAction::Preview(args) if args.json)
     ));
-}
-
-#[test]
-fn parses_cloud_sync_diff() {
-    let cli = Cli::parse_from([
-        "oxideterm",
-        "cloud-sync",
-        "diff",
-        "--dirty-only",
-        "--category",
-        "app-settings",
-        "--format",
-        "table",
-        "--json",
-    ]);
-    let Command::CloudSync(CloudSyncCommand {
-        action: CloudSyncAction::Diff(args),
-    }) = cli.command
-    else {
-        panic!("expected cloud-sync diff command");
-    };
-    assert!(args.dirty_only);
-    assert_eq!(args.category, Some(CloudSyncDiffCategory::AppSettings));
-    assert_eq!(args.format, Some(CloudSyncDiffFormat::Table));
-    assert!(args.json);
-}
-
-#[test]
-fn parses_cloud_sync_state_get() {
-    let cli = Cli::parse_from([
-        "oxideterm",
-        "cloud-sync",
-        "state",
-        "get",
-        "settings.namespace",
-        "--json",
-    ]);
-    let Command::CloudSync(CloudSyncCommand {
-        action:
-            CloudSyncAction::State(CloudSyncStateCommand {
-                action: CloudSyncStateAction::Get(args),
-            }),
-    }) = cli.command
-    else {
-        panic!("expected cloud-sync state get command");
-    };
-    assert_eq!(args.key, "settings.namespace");
-    assert!(args.json);
 }
 
 #[test]
@@ -435,7 +380,7 @@ fn parses_backup_inspect() {
             "inspect",
             "backup.json",
             "--section",
-            "cloud-sync",
+            "settings",
             "--json",
         ]),
     ] {
@@ -449,7 +394,7 @@ fn parses_backup_inspect() {
         assert!(args.json);
         assert_ne!(args.full, args.section.is_some());
         if !args.full {
-            assert_eq!(args.section, Some(BackupInspectSection::CloudSync));
+            assert_eq!(args.section, Some(BackupInspectSection::Settings));
         }
     }
 }
@@ -508,152 +453,6 @@ fn parses_backup_restore_defaults_to_dry_run_until_yes() {
     assert_eq!(args.section, Some(BackupInspectSection::Settings));
     assert!(!args.write.yes);
     assert!(args.write.json);
-}
-
-#[test]
-fn parses_cloud_sync_history_failed_only() {
-    let cli = Cli::parse_from([
-        "oxideterm",
-        "cloud-sync",
-        "history",
-        "--failed-only",
-        "--json",
-    ]);
-    let Command::CloudSync(CloudSyncCommand {
-        action: CloudSyncAction::History(args),
-    }) = cli.command
-    else {
-        panic!("expected cloud-sync history command");
-    };
-    assert!(args.failed_only);
-    assert!(args.json);
-}
-
-#[test]
-fn parses_cloud_sync_backend_settings_and_write_flags() {
-    let cases = [
-        (
-            Cli::parse_from([
-                "oxideterm",
-                "cloud-sync",
-                "configure",
-                "--backend",
-                "s3",
-                "--s3-bucket",
-                "oxide-sync",
-                "--s3-region",
-                "us-east-1",
-                "--default-conflict-strategy",
-                "merge",
-                "--dry-run",
-                "--json",
-            ]),
-            CloudSyncBackendArg::S3,
-            Some("oxide-sync"),
-            Some("us-east-1"),
-            None,
-            Some(CloudSyncConflictStrategy::Merge),
-        ),
-        (
-            Cli::parse_from([
-                "oxideterm",
-                "cloud-sync",
-                "configure",
-                "--backend",
-                "google-drive",
-                "--google-oauth-client-id",
-                "google-client-id",
-                "--dry-run",
-                "--json",
-            ]),
-            CloudSyncBackendArg::GoogleDrive,
-            None,
-            None,
-            Some("google-client-id"),
-            None,
-        ),
-    ];
-    for (cli, backend, bucket, region, client, strategy) in cases {
-        let Command::CloudSync(CloudSyncCommand {
-            action: CloudSyncAction::Configure(args),
-        }) = cli.command
-        else {
-            panic!("expected cloud-sync configure command");
-        };
-        assert_eq!(args.backend, Some(backend));
-        assert_eq!(args.s3_bucket.as_deref(), bucket);
-        assert_eq!(args.s3_region.as_deref(), region);
-        assert_eq!(args.google_oauth_client_id.as_deref(), client);
-        assert_eq!(args.default_conflict_strategy, strategy);
-        assert!(args.write.dry_run);
-        assert!(args.write.json);
-    }
-}
-
-#[test]
-fn parses_cloud_sync_apply_remote() {
-    let cli = Cli::parse_from([
-        "oxideterm",
-        "cloud-sync",
-        "apply",
-        "--from",
-        "remote",
-        "--strategy",
-        "replace",
-        "--yes",
-        "--json",
-    ]);
-    let Command::CloudSync(CloudSyncCommand {
-        action: CloudSyncAction::Apply(args),
-    }) = cli.command
-    else {
-        panic!("expected cloud-sync apply command");
-    };
-    assert_eq!(args.from, CloudSyncApplySource::Remote);
-    assert_eq!(args.strategy, Some(CloudSyncConflictStrategy::Replace));
-    assert!(args.write.yes);
-    assert!(args.write.json);
-}
-
-#[test]
-fn parses_cloud_sync_secrets_set_env() {
-    let cli = Cli::parse_from([
-        "oxideterm",
-        "cloud-sync",
-        "secrets",
-        "set",
-        "sync-password",
-        "--env",
-        "OXIDE_SYNC_PASSWORD",
-        "--json",
-    ]);
-    let Command::CloudSync(CloudSyncCommand {
-        action:
-            CloudSyncAction::Secrets(CloudSyncSecretsCommand {
-                action: CloudSyncSecretsAction::Set(args),
-            }),
-    }) = cli.command
-    else {
-        panic!("expected cloud-sync secrets set command");
-    };
-    assert_eq!(args.key, "sync-password");
-    assert_eq!(args.env.as_deref(), Some("OXIDE_SYNC_PASSWORD"));
-    assert!(args.json);
-}
-
-#[test]
-fn parses_cloud_sync_secrets_status() {
-    let cli = Cli::parse_from(["oxideterm", "cloud-sync", "secrets", "status", "--json"]);
-    let Command::CloudSync(CloudSyncCommand {
-        action:
-            CloudSyncAction::Secrets(CloudSyncSecretsCommand {
-                action: CloudSyncSecretsAction::Status(args),
-            }),
-    }) = cli.command
-    else {
-        panic!("expected cloud-sync secrets status command");
-    };
-    assert!(args.json);
 }
 
 #[test]
@@ -749,11 +548,13 @@ fn parses_forwards_quick_commands_plugins_and_secrets() {
         "secrets",
         "set",
         "--scope",
-        "ai",
-        "--id",
-        "provider-1",
+        "plugin",
+        "--plugin-id",
+        "my.plugin",
+        "--key",
+        "token",
         "--env",
-        "OXIDE_AI_KEY",
+        "OXIDE_PLUGIN_TOKEN",
     ]);
     assert!(matches!(
         secret.command,
@@ -803,92 +604,4 @@ fn parses_portable_runtime_commands() {
             })
         })
     ));
-}
-
-#[test]
-fn parses_cloud_sync_backend_configurations() {
-    // Each backend must retain its backend-specific credential-free configuration fields.
-    let cli = Cli::parse_from([
-        "oxideterm",
-        "cloud-sync",
-        "backend",
-        "s3",
-        "configure",
-        "--s3-bucket",
-        "oxideterm",
-        "--s3-region",
-        "us-east-1",
-        "--dry-run",
-    ]);
-    match cli.command {
-        Command::CloudSync(command) => match command.action {
-            CloudSyncAction::Backend(command) => match command.action {
-                CloudSyncBackendAction::S3(command) => match command.action {
-                    CloudSyncBackendConfigureAction::Configure(args) => {
-                        assert_eq!(args.s3_bucket.as_deref(), Some("oxideterm"));
-                        assert_eq!(args.s3_region.as_deref(), Some("us-east-1"));
-                        assert!(args.write.dry_run);
-                    }
-                },
-                _ => panic!("expected s3 backend"),
-            },
-            _ => panic!("expected cloud-sync backend"),
-        },
-        _ => panic!("expected cloud-sync command"),
-    }
-
-    let cli = Cli::parse_from([
-        "oxideterm",
-        "cloud-sync",
-        "backend",
-        "onedrive",
-        "configure",
-        "--microsoft-oauth-client-id",
-        "client-id",
-        "--dry-run",
-    ]);
-    match cli.command {
-        Command::CloudSync(command) => match command.action {
-            CloudSyncAction::Backend(command) => match command.action {
-                CloudSyncBackendAction::OneDrive(command) => match command.action {
-                    CloudSyncBackendConfigureAction::Configure(args) => {
-                        assert_eq!(args.microsoft_oauth_client_id.as_deref(), Some("client-id"));
-                        assert!(args.write.dry_run);
-                    }
-                },
-                _ => panic!("expected onedrive backend"),
-            },
-            _ => panic!("expected cloud-sync backend"),
-        },
-        _ => panic!("expected cloud-sync command"),
-    }
-
-    let cli = Cli::parse_from([
-        "oxideterm",
-        "cloud-sync",
-        "backend",
-        "google-drive",
-        "configure",
-        "--google-oauth-client-id",
-        "google-client-id",
-        "--dry-run",
-    ]);
-    match cli.command {
-        Command::CloudSync(command) => match command.action {
-            CloudSyncAction::Backend(command) => match command.action {
-                CloudSyncBackendAction::GoogleDrive(command) => match command.action {
-                    CloudSyncBackendConfigureAction::Configure(args) => {
-                        assert_eq!(
-                            args.google_oauth_client_id.as_deref(),
-                            Some("google-client-id")
-                        );
-                        assert!(args.write.dry_run);
-                    }
-                },
-                _ => panic!("expected google-drive backend"),
-            },
-            _ => panic!("expected cloud-sync backend"),
-        },
-        _ => panic!("expected cloud-sync command"),
-    }
 }

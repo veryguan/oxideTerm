@@ -1383,34 +1383,6 @@ impl WorkspaceApp {
         self.open_required_plugin("com.oxideterm.terminal.mosh", window, cx);
     }
 
-    pub(in crate::workspace) fn open_acp_plugin_manager(
-        &mut self,
-        add_custom: bool,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        if add_custom {
-            self.edit_settings(oxideterm_settings_model::ai_add_acp_agent, cx);
-            self.settings_workspace.update(cx, |state, cx| {
-                state.ai_acp_expanded = true;
-                cx.notify();
-            });
-        }
-        self.open_plugin_manager_tab(window, cx);
-        self.update_plugin_manager_state(cx, |manager| {
-            manager.previous_tab = manager.active_tab;
-            manager.active_tab = NativePluginManagerTab::Installed;
-            manager.installed_tag = Some("acp".into());
-            manager.pagination[0].page = 0;
-            manager.section_list_state.splice(
-                PLUGIN_MANAGER_TABBED_CONTENT_SECTION_INDEX
-                    ..PLUGIN_MANAGER_TABBED_CONTENT_SECTION_INDEX + 1,
-                1,
-            );
-        });
-        cx.notify();
-    }
-
     fn render_plugin_tag_filter(
         &self,
         tab: NativePluginManagerTab,
@@ -3404,7 +3376,6 @@ impl WorkspaceApp {
                                         {
                                             return;
                                         }
-                                        this.stop_acp_plugin(Some(&uninstall_plugin_id), cx);
                                         let _ = this.plugin_entity.update(cx, |plugins, cx| {
                                             let result = plugins.set_plugin_enabled(
                                                 &uninstall_plugin_id,
@@ -4316,28 +4287,6 @@ mod tests {
                 assert_eq!(workspace.current_settings_input_value(input, cx), "25");
             });
         }
-        let agent_index = cx.update(|window, cx| {
-            workspace.update(cx, |workspace, cx| {
-                workspace.update_plugin_manager_state(cx, |manager| manager.active_install = None);
-                workspace.open_acp_plugin_manager(true, window, cx);
-                let index = workspace.settings_store.settings().ai.acp_agents.len() - 1;
-                workspace.focus_settings_input(
-                    SettingsInput::AiAcpAgentDisplayName(index),
-                    String::new(),
-                    cx,
-                );
-                index
-            })
-        });
-        cx.update(|window, cx| window.draw(cx).clear(cx));
-        cx.simulate_input("测试代理");
-        cx.simulate_keystrokes("enter");
-        workspace.read_with(cx, |workspace, _cx| {
-            assert_eq!(
-                workspace.settings_store.settings().ai.acp_agents[agent_index].display_name,
-                "测试代理"
-            );
-        });
     }
 
     #[test]

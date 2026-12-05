@@ -6,10 +6,10 @@ use std::{
     io::{self, Read},
 };
 
-use oxideterm_ai::AiProviderKeyStore;
 use oxideterm_audit::{AuditCategory, AuditContext, AuditEvidence, AuditOperation, AuditOutcome};
-use oxideterm_cloud_sync::{secret_keys, secrets::CloudSyncKeychainSecretProvider};
 use oxideterm_connections::{ConnectionStore, SaveConnectionRequest, SavedAuth, SecretString};
+use oxideterm_portable_runtime::keystore as portable_keystore;
+use oxideterm_secret_store::NativeSecretStore;
 use serde::{Deserialize, Serialize};
 use zeroize::Zeroizing;
 
@@ -18,11 +18,12 @@ use crate::{
         SecretScopeArg, SecretsAction, SecretsClearArgs, SecretsCommand, SecretsImportArgs,
         SecretsSetArgs, SecretsStatusArgs,
     },
-    cloud_sync_preview,
     error::{CliError, CliResult, runtime_error},
     output::{self, OutputFormat},
-    paths::{default_cloud_sync_path, default_connections_path},
+    paths::default_connections_path,
 };
+
+const PLUGIN_SECRET_SERVICE: &str = "com.oxideterm.ai";
 
 #[derive(Clone, Debug, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -92,46 +93,21 @@ pub fn run(command: SecretsCommand) -> CliResult<i32> {
 fn status(args: SecretsStatusArgs) -> CliResult<()> {
     let mut statuses = Vec::new();
     match args.scope {
-        Some(SecretScopeArg::Ai) => {
-            let id = required_arg(args.id.as_deref(), "--id", args.json)?;
-            let store = AiProviderKeyStore::new();
-            statuses.push(SecretStatus {
-                scope: "ai",
-                id: Some(id.clone()),
-                key: None,
-                configured: store.has_provider_key(&id),
-            });
-        }
         Some(SecretScopeArg::Plugin) => {
             let plugin_id = required_arg(args.plugin_id.as_deref(), "--plugin-id", args.json)?;
             let key = required_arg(args.key.as_deref(), "--key", args.json)?;
             let account_id = plugin_secret_account_id(&plugin_id, &key, args.json)?;
-            let store = AiProviderKeyStore::new();
             statuses.push(SecretStatus {
                 scope: "plugin",
                 id: Some(plugin_id),
                 key: Some(key),
-                configured: store.has_provider_key(&account_id),
+                configured: has_plugin_secret(&account_id),
             });
-        }
-        Some(SecretScopeArg::CloudSync) => {
-            statuses.extend(cloud_sync_statuses(args.key.as_deref(), args.json)?);
         }
         Some(SecretScopeArg::Connection) => {
             statuses.extend(connection_statuses(args.id.as_deref(), args.json)?);
         }
-        Some(SecretScopeArg::Portable) => {
-            let id = required_arg(args.id.as_deref(), "--id", args.json)?;
-            let store = AiProviderKeyStore::new();
-            statuses.push(SecretStatus {
-                scope: "portable",
-                id: Some(id.clone()),
-                key: Some(args.key.unwrap_or_else(|| "ai_provider_key".to_string())),
-                configured: store.has_provider_key(&id),
-            });
-        }
         None => {
-            statuses.extend(cloud_sync_statuses(None, args.json)?);
             statuses.extend(connection_statuses(None, args.json)?);
         }
     }
@@ -145,11 +121,8 @@ fn secret_reference(
     key: Option<&str>,
 ) -> (&'static str, Option<String>, Option<String>) {
     let (scope, id, key) = match scope {
-        SecretScopeArg::Ai => ("ai", id, None),
         SecretScopeArg::Plugin => ("plugin", plugin_id, key),
-        SecretScopeArg::CloudSync => ("cloud-sync", None, key),
         SecretScopeArg::Connection => ("connection", id, Some(key.unwrap_or("password"))),
-        SecretScopeArg::Portable => ("portable", id, Some(key.unwrap_or("ai_provider_key"))),
     };
     (scope, id.map(str::to_owned), key.map(str::to_owned))
 }
@@ -204,39 +177,17 @@ fn clear(args: SecretsClearArgs) -> CliResult<()> {
         context.parent_id = operation.id().map(str::to_owned);
     }
     let result = AuditContext::with_sync_request(child.as_ref(), || match args.scope {
-        SecretScopeArg::Ai => {
-            let id = required_arg(args.id.as_deref(), "--id", args.json)?;
-            AiProviderKeyStore::new()
-                .delete_provider_key(&id)
-                .map_err(|error| runtime_error(error, args.json))?;
-            Ok(())
-        }
         SecretScopeArg::Plugin => {
             let plugin_id = required_arg(args.plugin_id.as_deref(), "--plugin-id", args.json)?;
             let key = required_arg(args.key.as_deref(), "--key", args.json)?;
             let account_id = plugin_secret_account_id(&plugin_id, &key, args.json)?;
-            AiProviderKeyStore::new()
-                .delete_provider_key(&account_id)
-                .map_err(|error| runtime_error(error, args.json))?;
-            Ok(())
-        }
-        SecretScopeArg::CloudSync => {
-            let key = required_arg(args.key.as_deref(), "--key", args.json)?;
-            write_cloud_sync_secret(&key, None, args.json)?;
+            delete_plugin_secret(&account_id, args.json)?;
             Ok(())
         }
         SecretScopeArg::Connection => {
             let id = required_arg(args.id.as_deref(), "--id", args.json)?;
             let key = args.key.unwrap_or_else(|| "password".to_string());
             write_connection_secret(&id, &key, None, args.json)?;
-            Ok(())
-        }
-        SecretScopeArg::Portable => {
-            let id = required_arg(args.id.as_deref(), "--id", args.json)?;
-            validate_portable_secret_kind(args.key.as_deref(), args.json)?;
-            AiProviderKeyStore::new()
-                .delete_provider_key(&id)
-                .map_err(|error| runtime_error(error, args.json))?;
             Ok(())
         }
     });
@@ -327,55 +278,60 @@ fn set_imported_secret(args: SecretsSetArgs, value: Zeroizing<String>) -> CliRes
     if let Some(context) = &mut child {
         context.parent_id = operation.id().map(str::to_owned);
     }
-    let result = AuditContext::with_sync_request(child.as_ref(), || {
-        match args.scope {
-            SecretScopeArg::Ai => {
-                let id = required_arg(args.id.as_deref(), "--id", args.json)?;
-                AiProviderKeyStore::new()
-                    .store_provider_key(&id, value)
-                    .map_err(|error| runtime_error(error, args.json))
-            }
-            SecretScopeArg::Plugin => {
-                let plugin_id = required_arg(args.plugin_id.as_deref(), "--plugin-id", args.json)?;
-                let key = required_arg(args.key.as_deref(), "--key", args.json)?;
-                let account_id = plugin_secret_account_id(&plugin_id, &key, args.json)?;
-                AiProviderKeyStore::new()
-                    .store_provider_key(&account_id, value)
-                    .map_err(|error| runtime_error(error, args.json))
-            }
-            SecretScopeArg::CloudSync => {
-                let key = required_arg(args.key.as_deref(), "--key", args.json)?;
-                write_cloud_sync_secret(&key, Some(value.as_str()), args.json)
-            }
-            SecretScopeArg::Connection => {
-                let id = required_arg(args.id.as_deref(), "--id", args.json)?;
-                let key = args.key.unwrap_or_else(|| "password".to_string());
-                write_connection_secret(&id, &key, Some(value), args.json)
-            }
-            SecretScopeArg::Portable => {
-                let id = required_arg(args.id.as_deref(), "--id", args.json)?;
-                validate_portable_secret_kind(args.key.as_deref(), args.json)?;
-                // Portable secrets decrypt into AI provider keychain entries, matching .oxide import.
-                AiProviderKeyStore::new()
-                    .store_provider_key(&id, value)
-                    .map_err(|error| runtime_error(error, args.json))
-            }
+    let result = AuditContext::with_sync_request(child.as_ref(), || match args.scope {
+        SecretScopeArg::Plugin => {
+            let plugin_id = required_arg(args.plugin_id.as_deref(), "--plugin-id", args.json)?;
+            let key = required_arg(args.key.as_deref(), "--key", args.json)?;
+            let account_id = plugin_secret_account_id(&plugin_id, &key, args.json)?;
+            store_plugin_secret(&account_id, value, args.json)
+        }
+        SecretScopeArg::Connection => {
+            let id = required_arg(args.id.as_deref(), "--id", args.json)?;
+            let key = args.key.unwrap_or_else(|| "password".to_string());
+            write_connection_secret(&id, &key, Some(value), args.json)
         }
     });
     operation.result(&result);
     result
 }
 
-fn validate_portable_secret_kind(key: Option<&str>, json: bool) -> CliResult<()> {
-    let key = key.unwrap_or("ai_provider_key");
-    if key == "ai_provider_key" {
-        Ok(())
+fn has_plugin_secret(account_id: &str) -> bool {
+    if portable_keystore::is_portable_keystore_mode() {
+        portable_keystore::get_secret(PLUGIN_SECRET_SERVICE, account_id)
+            .ok()
+            .flatten()
+            .is_some()
     } else {
-        Err(CliError::new(
-            "portable_secret_kind_invalid",
-            "only portable ai_provider_key secrets are supported",
-            json,
-        ))
+        NativeSecretStore::new(PLUGIN_SECRET_SERVICE)
+            .get(account_id)
+            .ok()
+            .flatten()
+            .is_some()
+    }
+}
+
+fn store_plugin_secret(account_id: &str, value: Zeroizing<String>, json: bool) -> CliResult<()> {
+    if value.is_empty() {
+        return delete_plugin_secret(account_id, json);
+    }
+    if portable_keystore::is_portable_keystore_mode() {
+        portable_keystore::store_secret(PLUGIN_SECRET_SERVICE, account_id, value.as_str())
+            .map_err(|error| runtime_error(error.to_string(), json))
+    } else {
+        NativeSecretStore::new(PLUGIN_SECRET_SERVICE)
+            .set(account_id, value.as_str())
+            .map_err(|error| runtime_error(error.to_string(), json))
+    }
+}
+
+fn delete_plugin_secret(account_id: &str, json: bool) -> CliResult<()> {
+    if portable_keystore::is_portable_keystore_mode() {
+        portable_keystore::delete_secret(PLUGIN_SECRET_SERVICE, account_id)
+            .map_err(|error| runtime_error(error.to_string(), json))
+    } else {
+        NativeSecretStore::new(PLUGIN_SECRET_SERVICE)
+            .delete(account_id)
+            .map_err(|error| runtime_error(error.to_string(), json))
     }
 }
 
@@ -436,22 +392,6 @@ fn write_secret_response(
     }
 }
 
-fn cloud_sync_statuses(key: Option<&str>, json: bool) -> CliResult<Vec<SecretStatus>> {
-    let path = default_cloud_sync_path();
-    let state = cloud_sync_preview::load_persisted_state(&path, json)?;
-    Ok(state
-        .secret_hints
-        .into_iter()
-        .filter(|(hint_key, _)| key.is_none_or(|key| key == hint_key))
-        .map(|(key, configured)| SecretStatus {
-            scope: "cloud-sync",
-            id: None,
-            key: Some(key),
-            configured,
-        })
-        .collect())
-}
-
 fn connection_statuses(id: Option<&str>, json: bool) -> CliResult<Vec<SecretStatus>> {
     let store = ConnectionStore::load_read_only(default_connections_path())
         .map_err(|error| runtime_error(error, json))?;
@@ -469,21 +409,6 @@ fn connection_statuses(id: Option<&str>, json: bool) -> CliResult<Vec<SecretStat
             ),
         })
         .collect())
-}
-
-fn write_cloud_sync_secret(key: &str, value: Option<&str>, json: bool) -> CliResult<()> {
-    validate_cloud_sync_secret_key(key, json)?;
-    let path = default_cloud_sync_path();
-    let mut state = cloud_sync_preview::load_persisted_state(&path, json)?;
-    let mut provider = CloudSyncKeychainSecretProvider::new(state.secret_hints.clone());
-    provider
-        .store_secret(key, value)
-        .map_err(|error| runtime_error(error, json))?;
-    state.secret_hints = provider.hints().clone();
-    let mut store = oxideterm_cloud_sync::state::CloudSyncStateStore::load(path)
-        .map_err(|error| runtime_error(error, json))?;
-    store.state_mut().secret_hints = state.secret_hints;
-    store.save().map_err(|error| runtime_error(error, json))
 }
 
 fn write_connection_secret(
@@ -642,28 +567,6 @@ fn import_entry_value(entry: &SecretImportEntry, json: bool) -> CliResult<Zeroiz
     ))
 }
 
-fn validate_cloud_sync_secret_key(key: &str, json: bool) -> CliResult<()> {
-    let allowed = [
-        secret_keys::SYNC_PASSWORD,
-        secret_keys::TOKEN,
-        secret_keys::GIT_TOKEN,
-        secret_keys::BASIC_USERNAME,
-        secret_keys::BASIC_PASSWORD,
-        secret_keys::ACCESS_KEY_ID,
-        secret_keys::SECRET_ACCESS_KEY,
-        secret_keys::SESSION_TOKEN,
-    ];
-    if allowed.contains(&key) {
-        Ok(())
-    } else {
-        Err(CliError::new(
-            "cloud_sync_secret_key_invalid",
-            format!("unsupported cloud sync secret key: {key}"),
-            json,
-        ))
-    }
-}
-
 fn plugin_secret_account_id(plugin_id: &str, key: &str, json: bool) -> CliResult<String> {
     if plugin_id.is_empty()
         || plugin_id.contains('/')
@@ -742,10 +645,10 @@ mod audit_tests {
         let result = AuditContext::with_sync_request(Some(&context), || {
             set_imported_secret(
                 SecretsSetArgs {
-                    scope: SecretScopeArg::Portable,
-                    id: Some("provider-A".into()),
-                    plugin_id: None,
-                    key: Some("unsupported-kind".into()),
+                    scope: SecretScopeArg::Plugin,
+                    id: None,
+                    plugin_id: Some("../invalid".into()),
+                    key: Some("token".into()),
                     stdin: false,
                     env: None,
                     json: true,
@@ -753,7 +656,7 @@ mod audit_tests {
                 Zeroizing::new("credential-value-must-never-be-audited".into()),
             )
         });
-        assert_eq!(result.unwrap_err().code, "portable_secret_kind_invalid");
+        assert_eq!(result.unwrap_err().code, "plugin_secret_id_invalid");
         let runtime = tokio::runtime::Builder::new_current_thread()
             .build()
             .unwrap();
@@ -793,14 +696,14 @@ mod audit_tests {
                     AuditOutcome::Failed,
                     AuditSource::Cli,
                     Some("cli-request"),
-                    Some("scope=portable; object=provider-A; field=unsupported-kind")
+                    Some("scope=plugin; object=../invalid; field=token")
                 ),
                 (
                     Some(AuditPhase::Start),
                     AuditOutcome::Started,
                     AuditSource::Cli,
                     Some("cli-request"),
-                    Some("scope=portable; object=provider-A; field=unsupported-kind")
+                    Some("scope=plugin; object=../invalid; field=token")
                 ),
             ]
         );

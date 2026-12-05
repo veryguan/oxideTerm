@@ -5,11 +5,6 @@ mod args;
 mod audit;
 mod backup;
 mod batch;
-mod cloud_sync;
-mod cloud_sync_preview;
-mod cloud_sync_secrets;
-mod cloud_sync_state;
-mod cloud_sync_write;
 mod completion;
 mod connections;
 mod connections_validate;
@@ -23,6 +18,7 @@ mod mcp;
 mod output;
 mod oxide;
 mod paths;
+mod plugin_settings;
 mod plugins;
 mod portable;
 mod quick_commands;
@@ -108,10 +104,6 @@ fn run(cli: Cli) -> CliResult<i32> {
         Command::Portable(command) => portable::run(command),
         Command::Secrets(command) => secrets::run(command),
         Command::Oxide(command) => oxide::run(command),
-        Command::CloudSync(command) => {
-            cloud_sync::run(command)?;
-            Ok(0)
-        }
         Command::Mcp(command) => mcp::run(command),
         Command::Paths(args) => {
             diagnose::show_paths(args)?;

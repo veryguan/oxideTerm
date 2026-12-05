@@ -235,28 +235,6 @@ impl NativePluginContributionStore {
             .cloned()
     }
 
-    pub fn ai_tool_definitions(&self) -> Vec<oxideterm_ai::AiToolDefinition> {
-        self.ai_tools
-            .iter()
-            .map(|tool| {
-                let qualified_name =
-                    native_plugin_ai_tool_name(&tool.plugin_id, &tool.definition.name);
-                // Phase 2 exposes metadata to the model but keeps execution
-                // guarded by the native runtime boundary that starts in Phase 3.
-                oxideterm_ai::AiToolDefinition {
-                    name: qualified_name,
-                    description: format!(
-                        "[Plugin: {}] {}",
-                        tool.plugin_name, tool.definition.description
-                    ),
-                    parameters: tool.definition.parameters.clone().unwrap_or_else(
-                        || serde_json::json!({ "type": "object", "properties": {} }),
-                    ),
-                }
-            })
-            .collect()
-    }
-
     pub fn ai_tool_names(&self) -> Vec<String> {
         self.ai_tools
             .iter()

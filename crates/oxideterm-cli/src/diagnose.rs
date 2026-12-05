@@ -7,7 +7,6 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use oxideterm_cloud_sync::state::CloudSyncStateStore;
 use oxideterm_connections::ConnectionStore;
 use oxideterm_ssh::{
     SshAlgorithmOffer, SshCapabilityLayer, SshCapabilityLimitation, SshCapabilityReport,
@@ -84,7 +83,6 @@ fn file_diagnostics(paths: &CliPaths) -> Vec<FileDiagnostic> {
     vec![
         file_diagnostic("settings", Path::new(&paths.settings)),
         file_diagnostic("connections", Path::new(&paths.connections)),
-        file_diagnostic("cloudSync", Path::new(&paths.cloud_sync)),
     ]
 }
 
@@ -92,7 +90,6 @@ fn load_diagnostics(paths: &CliPaths) -> Vec<LoadDiagnostic> {
     vec![
         settings_json_diagnostic(Path::new(&paths.settings)),
         connection_store_diagnostic(PathBuf::from(&paths.connections)),
-        cloud_sync_store_diagnostic(PathBuf::from(&paths.cloud_sync)),
     ]
 }
 
@@ -189,25 +186,10 @@ fn connection_store_diagnostic(path: PathBuf) -> LoadDiagnostic {
     }
 }
 
-fn cloud_sync_store_diagnostic(path: PathBuf) -> LoadDiagnostic {
-    match CloudSyncStateStore::load(path) {
-        Ok(_) => LoadDiagnostic {
-            name: "cloudSyncStore",
-            ok: true,
-            error: None,
-        },
-        Err(error) => LoadDiagnostic {
-            name: "cloudSyncStore",
-            ok: false,
-            error: Some(error.to_string()),
-        },
-    }
-}
-
 fn format_paths_text(paths: &CliPaths) -> String {
     format!(
-        "settingsDir: {}\nsettings: {}\nconnections: {}\ncloudSync: {}",
-        paths.settings_dir, paths.settings, paths.connections, paths.cloud_sync
+        "settingsDir: {}\nsettings: {}\nconnections: {}",
+        paths.settings_dir, paths.settings, paths.connections
     )
 }
 

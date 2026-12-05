@@ -3,10 +3,6 @@
 
 use std::{collections::HashSet, path::Path};
 
-use oxideterm_cloud_sync::{
-    CloudSyncStatus,
-    state::{CloudSyncPersistedState, CloudSyncStateStore},
-};
 use oxideterm_connections::{
     ConnectionStore, SavedConnectionsConflictStrategy, SavedConnectionsSyncSnapshot,
 };
@@ -17,10 +13,9 @@ use serde_json::Value;
 use crate::{
     args::{BackupInspectSection, BackupRestoreArgs, WriteArgs},
     backup::document::{BACKUP_FORMAT, read_backup_value, resolve_backup_query},
-    cloud_sync_preview,
     error::{CliError, CliResult, runtime_error},
     output::{self, OutputFormat},
-    paths::{default_cloud_sync_path, default_connections_path, default_settings_path},
+    paths::{default_connections_path, default_settings_path},
     settings,
     write_guard::{self, WriteGuardPlan},
 };
@@ -74,8 +69,6 @@ struct RestoreInput {
 enum RestoreTarget {
     Settings(PersistedSettings),
     Connections(SavedConnectionsSyncSnapshot),
-    CloudSync(CloudSyncPersistedState),
-    Unsupported,
 }
 
 pub(super) fn restore(args: BackupRestoreArgs) -> CliResult<i32> {
@@ -85,7 +78,6 @@ pub(super) fn restore(args: BackupRestoreArgs) -> CliResult<i32> {
 
     let selected_sections = selected_sections(args.section);
     let restore_inputs = restore_inputs(&backup, &selected_sections, args.write.json)?;
-    reject_explicit_unsupported(args.section, &restore_inputs, args.write.json)?;
     let plan = restore_plan(&restore_inputs);
 
     let changes = restore_inputs
@@ -97,9 +89,7 @@ pub(super) fn restore(args: BackupRestoreArgs) -> CliResult<i32> {
         .filter_map(|input| input.warning.clone())
         .collect::<Vec<_>>();
     let write = effective_restore_write(args.write);
-    let has_supported_changes = restore_inputs.iter().any(|input| {
-        !matches!(input.target, RestoreTarget::Unsupported) && !input.changes.is_empty()
-    });
+    let has_supported_changes = restore_inputs.iter().any(|input| !input.changes.is_empty());
     let mut guard = write_guard::prepare_write(&write, has_supported_changes)?;
 
     if has_supported_changes && !write.dry_run {
@@ -129,7 +119,6 @@ fn restore_inputs(
         .map(|section| match section {
             BackupInspectSection::Settings => settings_restore_input(backup, json),
             BackupInspectSection::Connections => connections_restore_input(backup, json),
-            BackupInspectSection::CloudSync => cloud_sync_restore_input(backup, json),
         })
         .collect()
 }
@@ -199,42 +188,6 @@ fn connections_restore_input(backup: &Value, json: bool) -> CliResult<RestoreInp
     })
 }
 
-fn cloud_sync_restore_input(backup: &Value, json: bool) -> CliResult<RestoreInput> {
-    let Some(state_value) = backup.get("cloudSyncState") else {
-        let warning = "backup does not include restorable cloudSyncState; create a new backup before restoring cloud-sync".to_string();
-        return Ok(RestoreInput {
-            section: BackupInspectSection::CloudSync,
-            target_path: default_cloud_sync_path().display().to_string(),
-            target: RestoreTarget::Unsupported,
-            changes: Vec::new(),
-            warning: Some(warning),
-        });
-    };
-    let mut restored = serde_json::from_value::<CloudSyncPersistedState>(state_value.clone())
-        .map_err(|error| {
-            CliError::new(
-                "cloud_sync_restore_parse_failed",
-                format!("failed to decode cloud sync state: {error}"),
-                json,
-            )
-        })?;
-    reset_cloud_sync_runtime_flags(&mut restored);
-    let current = cloud_sync_preview::load_persisted_state(&default_cloud_sync_path(), json)?;
-    let before = serde_json::to_value(&current)
-        .map_err(|error| CliError::new("serialization_failed", error.to_string(), json))?;
-    let after = serde_json::to_value(&restored)
-        .map_err(|error| CliError::new("serialization_failed", error.to_string(), json))?;
-    let mut changes = Vec::new();
-    collect_value_changes("cloudSyncState", &before, &after, "cloudSync", &mut changes);
-    Ok(RestoreInput {
-        section: BackupInspectSection::CloudSync,
-        target_path: default_cloud_sync_path().display().to_string(),
-        target: RestoreTarget::CloudSync(restored),
-        changes,
-        warning: None,
-    })
-}
-
 fn apply_restore_inputs(inputs: Vec<RestoreInput>, json: bool) -> CliResult<()> {
     let mut audit = oxideterm_audit::AuditOperation::begin(
         oxideterm_audit::AuditCategory::Configuration,
@@ -284,14 +237,6 @@ fn apply_restore_inputs(inputs: Vec<RestoreInput>, json: bool) -> CliResult<()> 
                             .map_err(|error| runtime_error(error, json))?;
                         applied += 1;
                     }
-                    RestoreTarget::CloudSync(state) => {
-                        let mut store = CloudSyncStateStore::load(default_cloud_sync_path())
-                            .map_err(|error| runtime_error(error, json))?;
-                        store.replace_state(state);
-                        store.save().map_err(|error| runtime_error(error, json))?;
-                        applied += 1;
-                    }
-                    RestoreTarget::Unsupported => {}
                 }
             }
             Ok(())
@@ -337,7 +282,7 @@ fn restore_plan(inputs: &[RestoreInput]) -> BackupRestorePlan {
             .map(|input| BackupRestoreSectionPlan {
                 section: section_name(input.section),
                 target_path: input.target_path.clone(),
-                supported: !matches!(input.target, RestoreTarget::Unsupported),
+                supported: true,
                 change_count: input.changes.len(),
                 warning: input.warning.clone(),
             })
@@ -349,7 +294,6 @@ fn section_name(section: BackupInspectSection) -> &'static str {
     match section {
         BackupInspectSection::Settings => "settings",
         BackupInspectSection::Connections => "connections",
-        BackupInspectSection::CloudSync => "cloudSync",
     }
 }
 
@@ -358,7 +302,6 @@ fn selected_sections(section: Option<BackupInspectSection>) -> Vec<BackupInspect
         vec![
             BackupInspectSection::Settings,
             BackupInspectSection::Connections,
-            BackupInspectSection::CloudSync,
         ]
     })
 }
@@ -369,25 +312,6 @@ fn effective_restore_write(mut write: WriteArgs) -> WriteArgs {
         write.dry_run = true;
     }
     write
-}
-
-fn reject_explicit_unsupported(
-    explicit_section: Option<BackupInspectSection>,
-    inputs: &[RestoreInput],
-    json: bool,
-) -> CliResult<()> {
-    if explicit_section.is_some()
-        && inputs
-            .iter()
-            .any(|input| matches!(input.target, RestoreTarget::Unsupported))
-    {
-        return Err(CliError::new(
-            "backup_restore_unsupported",
-            "selected backup section is not restorable from this backup",
-            json,
-        ));
-    }
-    Ok(())
 }
 
 fn validate_backup_format(backup: &Value, json: bool) -> CliResult<()> {
@@ -405,13 +329,6 @@ fn backup_section<'a>(backup: &'a Value, name: &'static str, json: bool) -> CliR
     backup
         .get(name)
         .ok_or_else(|| CliError::new("backup_section_not_found", name, json))
-}
-
-fn reset_cloud_sync_runtime_flags(state: &mut CloudSyncPersistedState) {
-    // Restored state must not resume an in-flight operation from another process lifetime.
-    state.status = CloudSyncStatus::Idle;
-    state.auto_upload_blocked_by_conflict = false;
-    state.conflict_details = None;
 }
 
 fn collect_value_changes(
@@ -508,19 +425,5 @@ mod tests {
                 expected_dry_run
             );
         }
-    }
-
-    #[test]
-    fn cloud_sync_runtime_flags_are_reset_before_restore() {
-        let mut state = CloudSyncPersistedState {
-            status: CloudSyncStatus::Uploading,
-            auto_upload_blocked_by_conflict: true,
-            ..CloudSyncPersistedState::default()
-        };
-
-        reset_cloud_sync_runtime_flags(&mut state);
-
-        assert_eq!(state.status, CloudSyncStatus::Idle);
-        assert!(!state.auto_upload_blocked_by_conflict);
     }
 }

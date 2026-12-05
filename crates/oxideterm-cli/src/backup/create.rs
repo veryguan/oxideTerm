@@ -139,12 +139,10 @@ fn output_path(output: Option<&str>, created_at_ms: u64) -> PathBuf {
 
 fn format_backup_preview_text(response: &BackupPreviewResponse) -> String {
     format!(
-        "format: {}\nestimatedSize: {} bytes\nsettingsSections: {}\nconnections: {}\ncloudSyncHistory: {}\ncloudSyncDirty: {}",
+        "format: {}\nestimatedSize: {} bytes\nsettingsSections: {}\nconnections: {}",
         response.summary.format,
         response.estimated_size_bytes,
         response.summary.settings_section_count,
-        response.summary.connection_record_count,
-        response.summary.cloud_sync_history_count,
-        response.summary.cloud_sync_local_dirty
+        response.summary.connection_record_count
     )
 }

@@ -7,7 +7,6 @@ use clap::{Args, Parser, Subcommand, ValueEnum};
 
 mod backup;
 mod batch;
-mod cloud_sync;
 mod common;
 mod connections;
 mod diagnostics;
@@ -25,7 +24,6 @@ mod tests;
 
 pub use backup::*;
 pub use batch::*;
-pub use cloud_sync::*;
 pub use common::*;
 pub use connections::*;
 pub use diagnostics::*;
@@ -47,10 +45,10 @@ use crate::uri::ConnectionUriArgs;
 #[command(name = "oxideterm")]
 #[command(about = "OxideTerm headless management CLI")]
 #[command(
-    long_about = "OxideTerm headless management CLI for settings, saved connections, portable .oxide bundles, cloud sync, backups, and support diagnostics."
+    long_about = "OxideTerm headless management CLI for settings, saved connections, portable .oxide bundles, backups, and support diagnostics."
 )]
 #[command(
-    after_help = "Examples:\n  oxideterm doctor --strict\n  oxideterm settings validate --strict --json\n  oxideterm connections search prod\n  oxideterm backup create --output ./oxideterm-backup.json --json\n  oxideterm oxide export ./profile.oxide --connection prod --password-stdin\n  oxideterm cloud-sync push --dry-run --json\n  oxideterm portable status --json\n  oxideterm completion zsh > ~/.zfunc/_oxideterm"
+    after_help = "Examples:\n  oxideterm doctor --strict\n  oxideterm settings validate --strict --json\n  oxideterm connections search prod\n  oxideterm backup create --output ./oxideterm-backup.json --json\n  oxideterm oxide export ./profile.oxide --connection prod --password-stdin\n  oxideterm portable status --json\n  oxideterm completion zsh > ~/.zfunc/_oxideterm"
 )]
 pub struct Cli {
     #[arg(
@@ -148,44 +146,6 @@ fn normalize_command_output_format(command: &mut Command) {
         },
         Command::Portable(_) => {}
         Command::Secrets(_) => {}
-        Command::CloudSync(command) => match &mut command.action {
-            CloudSyncAction::Status(args)
-            | CloudSyncAction::Preview(args)
-            | CloudSyncAction::Backups(args) => normalize_json_args(args),
-            CloudSyncAction::Configure(args) => normalize_write_args(&mut args.write),
-            CloudSyncAction::Push(args)
-            | CloudSyncAction::Sync(args)
-            | CloudSyncAction::ChangePassword(args) => normalize_write_args(&mut args.write),
-            CloudSyncAction::Pull(args) => normalize_write_args(&mut args.write),
-            CloudSyncAction::Apply(args) => normalize_write_args(&mut args.write),
-            CloudSyncAction::Resolve(args) => normalize_write_args(&mut args.write),
-            CloudSyncAction::State(state) => match &mut state.action {
-                CloudSyncStateAction::Show(args) => normalize_json_args(args),
-                CloudSyncStateAction::Get(_) => {}
-            },
-            CloudSyncAction::History(args) => {
-                if args.format == Some(CliOutputFormat::Json) {
-                    args.json = true;
-                }
-            }
-            CloudSyncAction::Secrets(secrets) => match &mut secrets.action {
-                CloudSyncSecretsAction::Status(args) => normalize_json_args(args),
-                _ => {}
-            },
-            CloudSyncAction::Backend(command) => match &mut command.action {
-                CloudSyncBackendAction::Webdav(command)
-                | CloudSyncBackendAction::OneDrive(command)
-                | CloudSyncBackendAction::GoogleDrive(command)
-                | CloudSyncBackendAction::GithubGist(command)
-                | CloudSyncBackendAction::S3(command)
-                | CloudSyncBackendAction::Git(command) => match &mut command.action {
-                    CloudSyncBackendConfigureAction::Configure(args) => {
-                        normalize_write_args(&mut args.write)
-                    }
-                },
-            },
-            _ => {}
-        },
         Command::Backup(command) => match &mut command.action {
             BackupAction::Preview(args) | BackupAction::List(args) => normalize_json_args(args),
             BackupAction::Restore(args) => normalize_write_args(&mut args.write),
@@ -254,16 +214,13 @@ pub enum Command {
     Secrets(SecretsCommand),
     #[command(about = "Validate, import, and export portable .oxide bundles")]
     Oxide(OxideCommand),
-    #[command(name = "cloud-sync")]
-    #[command(about = "Inspect, configure, and operate cloud sync")]
-    CloudSync(CloudSyncCommand),
     #[command(about = "Connect external MCP clients to the running native app")]
     Mcp(McpCommand),
     #[command(about = "Print resolved OxideTerm config and data paths")]
     Paths(OutputArgs),
     #[command(about = "Print a read-only diagnostics snapshot")]
     Diagnose(OutputArgs),
-    #[command(about = "Run health checks for settings, connections, and cloud sync")]
+    #[command(about = "Run health checks for settings and connections")]
     Doctor(DoctorArgs),
     #[command(about = "Create, inspect, verify, and restore local backups")]
     Backup(BackupCommand),

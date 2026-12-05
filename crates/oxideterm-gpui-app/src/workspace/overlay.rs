@@ -2212,14 +2212,8 @@ mod tests {
                 "com.oxideterm.remote-desktop.spice",
             ),
             (None, "Mosh", "com.oxideterm.terminal.mosh"),
-            (None, "Codex", "com.oxideterm.acp.codex"),
         ] {
             cx.update(|window, cx| workspace.update(cx, |workspace, cx| {
-                let acp_agent_id = if id == "com.oxideterm.acp.codex" {
-                    workspace.edit_settings(|settings| oxideterm_settings_model::ai_add_acp_plugin_agent(settings, id, name), cx);
-                    Some(workspace.settings_store.settings().ai.acp_agents.iter()
-                        .find(|agent| agent.plugin_id.as_deref() == Some(id)).unwrap().id.clone())
-                } else { None };
                 if let Some(protocol) = protocol {
                     workspace.open_remote_desktop_connection_for_connection(
                         oxideterm_remote_desktop::RemoteDesktopConnectionProfile {
@@ -2239,8 +2233,6 @@ mod tests {
                             session_options: Default::default(),
                         }, None, None, None, window, cx,
                     );
-                } else if let Some(agent_id) = &acp_agent_id {
-                    workspace.test_ai_acp_agent(agent_id.clone(), cx);
                 } else {
                     workspace.show_required_plugin_notice(id, name, cx);
                 }

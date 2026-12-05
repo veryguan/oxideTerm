@@ -1470,12 +1470,6 @@ mod tests {
             id
         });
         let [sftp, ide, forwards] = ids;
-        let mut ai = crate::workspace::ai_runtime_context::AiRuntimeContextEntity::new();
-        let tools = ai.begin_tool_session(1);
-        let handles = ids.map(|id| {
-            ai.register_app_surface(id, format!("page-{}", id.0), None);
-            ai.issue_app_surface_handle(&tools, id).unwrap()
-        });
         let (first, _) = host
             .combine_pages(sftp, ide, SplitDirection::Horizontal)
             .unwrap();
@@ -1524,15 +1518,11 @@ mod tests {
         assert!(host.commit_detach(combined.id, mount, detached.into()));
         host.select_main_tab(None);
         assert_eq!(host.other_main_tab_ids(sftp), Vec::<TabId>::new());
-        for (id, handle) in ids.into_iter().zip(&handles) {
-            let target = ai
-                .validate_app_surface_handle(&tools, Some(handle.handle_id.as_str()))
-                .unwrap();
-            assert_eq!(target, id);
-            host.focus_content_page(target);
+        for id in ids {
+            host.focus_content_page(id);
             assert_eq!(host.focused_page_id(combined.id), id);
-            assert_eq!(host.detached_window_handle(target), Some(detached.into()));
-            assert!(host.surface_is_visible(target));
+            assert_eq!(host.detached_window_handle(id), Some(detached.into()));
+            assert!(host.surface_is_visible(id));
         }
         host.return_to_main(combined.id, TabMountCloseReason::ReturnToMain)
             .unwrap();
@@ -1811,10 +1801,6 @@ mod tests {
         let mut page = test_tab(source, None);
         page.kind = TabKind::Sftp;
         host.insert_tab(page);
-        let mut ai = crate::workspace::ai_runtime_context::AiRuntimeContextEntity::new();
-        ai.register_app_surface(source, "Files".into(), None);
-        let tools = ai.begin_tool_session(1);
-        let handle = ai.issue_app_surface_handle(&tools, source).unwrap();
         let mount = host.begin_detach(source).unwrap();
         assert!(!host.can_receive_tab_drop(source, target));
         host.commit_detach(source, mount, window.into());
@@ -1866,11 +1852,6 @@ mod tests {
                 tab_id: combined.id,
                 pane_id: b
             })
-        );
-        assert_eq!(
-            ai.validate_app_surface_handle(&tools, Some(handle.handle_id.as_str()))
-                .unwrap(),
-            source
         );
         assert_eq!(host.container_tab_id(source), combined.id);
         assert!(!host.can_receive_tab_drop(combined.id, combined.id));

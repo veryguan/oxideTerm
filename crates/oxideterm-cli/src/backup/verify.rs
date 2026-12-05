@@ -80,7 +80,6 @@ fn verify_backup_value(backup: &Value) -> Vec<BackupVerifyIssue> {
     );
     verify_settings_snapshot(&mut issues, backup.get("settings"));
     verify_connections_snapshot(&mut issues, backup.get("connections"));
-    verify_cloud_sync_backup(&mut issues, backup.get("cloudSync"));
     issues
 }
 
@@ -155,44 +154,6 @@ fn verify_connections_snapshot(issues: &mut Vec<BackupVerifyIssue>, connections:
     }
 }
 
-fn verify_cloud_sync_backup(issues: &mut Vec<BackupVerifyIssue>, cloud_sync: Option<&Value>) {
-    let Some(cloud_sync) = cloud_sync else {
-        push_verify_issue(
-            issues,
-            "error",
-            "missing_cloud_sync",
-            "cloud sync backup is missing",
-        );
-        return;
-    };
-    require_string(
-        issues,
-        cloud_sync,
-        "backendType",
-        "missing_cloud_sync_backend",
-        "cloud sync backend type is required",
-    );
-    require_string(
-        issues,
-        cloud_sync,
-        "namespace",
-        "missing_cloud_sync_namespace",
-        "cloud sync namespace is required",
-    );
-    if cloud_sync
-        .get("history")
-        .and_then(Value::as_array)
-        .is_none()
-    {
-        push_verify_issue(
-            issues,
-            "error",
-            "missing_cloud_sync_history",
-            "cloud sync history array is missing",
-        );
-    }
-}
-
 fn require_string(
     issues: &mut Vec<BackupVerifyIssue>,
     value: &Value,
@@ -254,11 +215,6 @@ mod tests {
             issues
                 .iter()
                 .any(|issue| issue.code == "missing_connections")
-        );
-        assert!(
-            issues
-                .iter()
-                .any(|issue| issue.code == "missing_cloud_sync")
         );
     }
 }

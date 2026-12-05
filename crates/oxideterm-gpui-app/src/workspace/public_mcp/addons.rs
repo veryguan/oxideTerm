@@ -193,7 +193,6 @@ impl WorkspaceApp {
             ));
             return;
         }
-        self.stop_acp_plugin(Some(&plugin_id), cx);
         let mut workers = self.remote_desktop.update(cx, |desktops, cx| {
             desktops.stop_plugins(Some(&plugin_id), cx)
         });

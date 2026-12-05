@@ -21,7 +21,7 @@ pub struct BackupCommand {
 pub enum BackupAction {
     #[command(about = "Preview the backup document without writing it")]
     Preview(JsonArgs),
-    #[command(about = "Create a backup of settings, connections, and cloud-sync metadata")]
+    #[command(about = "Create a backup of settings and connections")]
     Create(BackupCreateArgs),
     #[command(about = "List local CLI backups")]
     List(JsonArgs),
@@ -29,7 +29,7 @@ pub enum BackupAction {
     Inspect(BackupInspectArgs),
     #[command(about = "Verify a backup can be read and recognized")]
     Verify(BackupInspectArgs),
-    #[command(about = "Restore settings, connections, or cloud-sync metadata from a backup")]
+    #[command(about = "Restore settings or connections from a backup")]
     Restore(BackupRestoreArgs),
     #[command(about = "Diff current state against a backup restore plan")]
     Diff(BackupDiffArgs),
@@ -86,5 +86,4 @@ pub struct BackupDiffArgs {
 pub enum BackupInspectSection {
     Connections,
     Settings,
-    CloudSync,
 }

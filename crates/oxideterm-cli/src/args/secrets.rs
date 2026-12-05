@@ -9,7 +9,7 @@ use serde::Deserialize;
     long_about = "Manage secret hints and keychain-backed secrets without printing secret values."
 )]
 #[command(
-    after_help = "Examples:\n  oxideterm secrets status --scope ai --id builtin-openai --json\n  oxideterm secrets set --scope ai --id provider-1 --stdin\n  oxideterm secrets set --scope plugin --plugin-id my.plugin --key token --env TOKEN\n  oxideterm secrets clear --scope cloud-sync --key token"
+    after_help = "Examples:\n  oxideterm secrets status --scope connection --json\n  oxideterm secrets set --scope plugin --plugin-id my.plugin --key token --env TOKEN\n  oxideterm secrets clear --scope connection --id prod --key password"
 )]
 pub struct SecretsCommand {
     #[command(subcommand)]
@@ -95,9 +95,6 @@ pub struct SecretsImportArgs {
 #[value(rename_all = "kebab-case")]
 #[serde(rename_all = "kebab-case")]
 pub enum SecretScopeArg {
-    Ai,
     Plugin,
-    CloudSync,
     Connection,
-    Portable,
 }

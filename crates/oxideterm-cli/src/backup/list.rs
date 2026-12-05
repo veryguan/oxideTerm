@@ -64,7 +64,6 @@ struct BackupInspectSummary {
     created_at_ms: Option<u64>,
     settings_section_count: usize,
     connection_record_count: usize,
-    cloud_sync_history_count: usize,
 }
 
 pub(super) fn list(args: JsonArgs) -> CliResult<()> {
@@ -173,7 +172,6 @@ fn backup_section_name(section: BackupInspectSection) -> &'static str {
     match section {
         BackupInspectSection::Connections => "connections",
         BackupInspectSection::Settings => "settings",
-        BackupInspectSection::CloudSync => "cloudSync",
     }
 }
 
@@ -247,12 +245,6 @@ fn inspect_summary(backup: &Value) -> BackupInspectSummary {
             .and_then(Value::as_array)
             .map(Vec::len)
             .unwrap_or_default(),
-        cloud_sync_history_count: backup
-            .get("cloudSync")
-            .and_then(|cloud_sync| cloud_sync.get("history"))
-            .and_then(Value::as_array)
-            .map(Vec::len)
-            .unwrap_or_default(),
     }
 }
 
@@ -268,12 +260,10 @@ mod tests {
             "format": "oxideterm-cli-backup-v1",
             "createdAtMs": 1,
             "settings": { "sectionIds": ["general"] },
-            "connections": { "records": [1, 2] },
-            "cloudSync": { "history": [1] }
+            "connections": { "records": [1, 2] }
         }));
 
         assert_eq!(summary.settings_section_count, 1);
         assert_eq!(summary.connection_record_count, 2);
-        assert_eq!(summary.cloud_sync_history_count, 1);
     }
 }

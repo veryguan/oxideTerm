@@ -7,16 +7,14 @@ use std::{
     time::{SystemTime, UNIX_EPOCH},
 };
 
-use oxideterm_cloud_sync::state::{CloudSyncHistoryEntry, CloudSyncPersistedState};
 use oxideterm_connections::{ConnectionStore, SavedConnectionsSyncSnapshot};
 use oxideterm_settings::export_oxide_settings_snapshot_json;
 use serde::Serialize;
 use serde_json::Value;
 
 use crate::{
-    cloud_sync_preview,
     error::{CliError, CliResult, runtime_error},
-    paths::{self, default_backups_dir, default_cloud_sync_path, default_connections_path},
+    paths::{self, default_backups_dir, default_connections_path},
     settings,
 };
 
@@ -32,8 +30,6 @@ pub(super) struct BackupDocument {
     pub(super) source_paths: paths::CliPaths,
     pub(super) settings: Value,
     pub(super) connections: SavedConnectionsSyncSnapshot,
-    pub(super) cloud_sync: CloudSyncBackup,
-    pub(super) cloud_sync_state: CloudSyncPersistedState,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -42,30 +38,6 @@ pub(super) struct BackupSummary {
     pub(super) format: &'static str,
     pub(super) settings_section_count: usize,
     pub(super) connection_record_count: usize,
-    pub(super) cloud_sync_history_count: usize,
-    pub(super) cloud_sync_local_dirty: bool,
-    pub(super) cloud_sync_remote_exists: bool,
-}
-
-#[derive(Clone, Debug, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub(super) struct CloudSyncBackup {
-    backend_type: String,
-    auth_mode: String,
-    namespace: String,
-    auto_upload_enabled: bool,
-    sync_scope: Value,
-    pub(super) local_dirty: bool,
-    local_dirty_sections: Value,
-    last_sync_at: Option<String>,
-    last_upload_at: Option<String>,
-    last_check_at: Option<String>,
-    last_known_remote_revision: Option<String>,
-    pub(super) remote_exists: bool,
-    pub(super) history: Vec<CloudSyncHistoryEntry>,
-    rollback_backup_count: usize,
-    secret_hints: Value,
-    last_error: Option<String>,
 }
 
 pub(super) fn build_backup_document(json: bool) -> CliResult<BackupDocument> {
@@ -83,17 +55,12 @@ pub(super) fn build_backup_document(json: bool) -> CliResult<BackupDocument> {
         .export_saved_connections_snapshot()
         .map_err(|error| runtime_error(error, json))?;
 
-    let cloud_sync_path = default_cloud_sync_path();
-    let cloud_sync_state = cloud_sync_preview::load_persisted_state(&cloud_sync_path, json)?;
-
     Ok(BackupDocument {
         format: BACKUP_FORMAT,
         created_at_ms,
         source_paths: paths::cli_paths(),
         settings: settings_snapshot,
         connections,
-        cloud_sync: cloud_sync_backup(&cloud_sync_state, json)?,
-        cloud_sync_state,
     })
 }
 
@@ -107,9 +74,6 @@ pub(super) fn backup_summary_from_document(backup: &BackupDocument) -> BackupSum
             .map(Vec::len)
             .unwrap_or_default(),
         connection_record_count: backup.connections.records.len(),
-        cloud_sync_history_count: backup.cloud_sync.history.len(),
-        cloud_sync_local_dirty: backup.cloud_sync.local_dirty,
-        cloud_sync_remote_exists: backup.cloud_sync.remote_exists,
     }
 }
 
@@ -184,37 +148,6 @@ pub(super) fn format_backup_summary(backup: &Value) -> String {
         settings_sections,
         connection_count
     )
-}
-
-fn cloud_sync_backup(state: &CloudSyncPersistedState, json: bool) -> CliResult<CloudSyncBackup> {
-    // Keep the backup useful for diagnostics without expanding backend endpoints or secrets.
-    Ok(CloudSyncBackup {
-        backend_type: serde_json::to_value(&state.settings.backend_type)
-            .ok()
-            .and_then(|value| value.as_str().map(str::to_string))
-            .unwrap_or_else(|| format!("{:?}", state.settings.backend_type)),
-        auth_mode: serde_json::to_value(&state.settings.auth_mode)
-            .ok()
-            .and_then(|value| value.as_str().map(str::to_string))
-            .unwrap_or_else(|| format!("{:?}", state.settings.auth_mode)),
-        namespace: state.settings.namespace.clone(),
-        auto_upload_enabled: state.settings.auto_upload_enabled,
-        sync_scope: serde_json::to_value(&state.sync_scope)
-            .map_err(|error| CliError::new("serialization_failed", error.to_string(), json))?,
-        local_dirty: state.local_dirty,
-        local_dirty_sections: serde_json::to_value(&state.local_dirty_sections)
-            .map_err(|error| CliError::new("serialization_failed", error.to_string(), json))?,
-        last_sync_at: state.last_sync_at.clone(),
-        last_upload_at: state.last_upload_at.clone(),
-        last_check_at: state.last_check_at.clone(),
-        last_known_remote_revision: state.last_known_remote_revision.clone(),
-        remote_exists: state.remote_exists,
-        history: state.sync_history.clone(),
-        rollback_backup_count: state.rollback_backups.len(),
-        secret_hints: serde_json::to_value(&state.secret_hints)
-            .map_err(|error| CliError::new("serialization_failed", error.to_string(), json))?,
-        last_error: state.last_error.clone(),
-    })
 }
 
 fn now_ms() -> u64 {

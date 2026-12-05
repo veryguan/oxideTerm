@@ -4,7 +4,7 @@
 use std::collections::HashMap;
 
 use oxideterm_plugin_protocol as plugin_runtime;
-use serde_json::{Map, Value, json};
+use serde_json::{Value, json};
 
 use crate::app::native_plugin_ai_catalog_summary;
 
@@ -112,92 +112,6 @@ pub fn native_plugin_ai_response(
                 format!("Unknown ai.{method} host API"),
             ),
         ),
-    }
-}
-
-pub fn native_plugin_ai_snapshot_value(
-    chat: &oxideterm_ai::AiChatState,
-    providers: &[Value],
-    active_provider_id: Option<&str>,
-    model_context_windows: &Map<String, Value>,
-) -> Value {
-    let provider_views = oxideterm_ai::provider_views(providers);
-    let active_provider = oxideterm_ai::active_provider_view(&provider_views, active_provider_id);
-    let active_provider_value = active_provider.map(|provider| {
-        json!({
-            "type": provider.provider_type,
-            "displayName": provider.name,
-        })
-    });
-    let available_models = active_provider_id
-        .and_then(|provider_id| model_context_windows.get(provider_id))
-        .and_then(Value::as_object)
-        .map(|models| {
-            models
-                .keys()
-                .cloned()
-                .map(Value::String)
-                .collect::<Vec<_>>()
-        })
-        .unwrap_or_default();
-    let mut messages_by_conversation = Map::new();
-    for conversation in &chat.conversations {
-        messages_by_conversation.insert(
-            conversation.id.clone(),
-            Value::Array(
-                conversation
-                    .messages
-                    .iter()
-                    .filter_map(native_plugin_ai_message_snapshot)
-                    .collect(),
-            ),
-        );
-    }
-    json!({
-        "conversations": chat
-            .conversations
-            .iter()
-            .map(native_plugin_ai_conversation_snapshot)
-            .collect::<Vec<_>>(),
-        "messagesByConversation": messages_by_conversation,
-        "activeProvider": active_provider_value,
-        "availableModels": available_models,
-    })
-}
-
-fn native_plugin_ai_conversation_snapshot(conversation: &oxideterm_ai::AiConversation) -> Value {
-    // The plugin API does not expose tool-role messages, so the count follows
-    // the sanitized message projection used by getMessages and onMessage.
-    let visible_message_count = conversation
-        .messages
-        .iter()
-        .filter_map(native_plugin_ai_message_snapshot)
-        .count();
-    json!({
-        "id": &conversation.id,
-        "title": &conversation.title,
-        "messageCount": visible_message_count,
-        "createdAt": conversation.created_at_ms,
-        "updatedAt": conversation.updated_at_ms,
-    })
-}
-
-fn native_plugin_ai_message_snapshot(message: &oxideterm_ai::AiChatMessage) -> Option<Value> {
-    let role = native_plugin_ai_role_label(message.role)?;
-    Some(json!({
-        "id": &message.id,
-        "role": role,
-        "content": oxideterm_ai::sanitize_for_ai(&message.content),
-        "timestamp": message.timestamp_ms,
-    }))
-}
-
-fn native_plugin_ai_role_label(role: oxideterm_ai::AiChatRole) -> Option<&'static str> {
-    match role {
-        oxideterm_ai::AiChatRole::User => Some("user"),
-        oxideterm_ai::AiChatRole::Assistant => Some("assistant"),
-        oxideterm_ai::AiChatRole::System => Some("system"),
-        oxideterm_ai::AiChatRole::Tool => None,
     }
 }
 
