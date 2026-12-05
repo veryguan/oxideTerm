@@ -135,7 +135,7 @@ fn resolve_connections_path(
     }
     oxideterm_portable_runtime::portable_info()
         .ok()
-        .map(|info| info.host_dir)
+        .map(|info| info.host_dir.clone())
         .or_else(|| {
             std::env::current_exe()
                 .ok()

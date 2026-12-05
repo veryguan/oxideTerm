@@ -520,7 +520,7 @@ pub(in crate::workspace) fn default_connections_dir() -> PathBuf {
     {
         if let Some(dir) = oxideterm_portable_runtime::portable_info()
             .ok()
-            .map(|info| info.host_dir)
+            .map(|info| info.host_dir.clone())
             .or_else(|| {
                 std::env::current_exe()
                     .ok()

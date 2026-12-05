@@ -152,7 +152,7 @@ pub fn workspace_definitions() -> Vec<ActionDefinition> {
             "terminal.paste",
             ActionScope::Terminal,
             KeyCombo::cmd("v"),
-            KeyCombo::ctrl_shift("v"),
+            KeyCombo::ctrl("v"),
         ),
         def(
             "terminal.clearScreen",
