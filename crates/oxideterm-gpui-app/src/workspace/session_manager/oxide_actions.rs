@@ -139,7 +139,7 @@ impl WorkspaceApp {
             self.settings_store.path(),
             load_plugin_settings,
             |_| 0,
-            |_| Ok(std::collections::HashMap::new()),
+            |_| Ok(Vec::new()),
             cx,
         );
     }

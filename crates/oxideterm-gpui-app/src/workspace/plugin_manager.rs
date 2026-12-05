@@ -1045,11 +1045,7 @@ impl WorkspaceApp {
             .flex_col()
             .gap(px(16.0))
             .min_h(px(260.0))
-            .child(self.render_plugin_tag_filter(NativePluginManagerTab::Installed, cx))
-            .when(
-                self.plugin_manager_state(cx).installed_tag.as_deref() == Some("acp"),
-                |card| card.child(self.settings_views.acp_settings.clone()),
-            );
+            .child(self.render_plugin_tag_filter(NativePluginManagerTab::Installed, cx));
         let range = self.update_plugin_manager_state(cx, |manager| {
             manager.pagination[0].range(plugin_rows.len())
         });
@@ -3673,20 +3669,6 @@ impl WorkspaceApp {
                                 ),
                         )
                     }),
-            )
-            .when(
-                plugin.runtime_plan.helper_entry("acp", "acp", 1).is_some(),
-                |details| {
-                    details
-                        .child(
-                            div()
-                                .min_w_0()
-                                .whitespace_normal()
-                                .text_color(rgb(theme.text_muted))
-                                .child(self.i18n.t("plugin.acp_setup_hint")),
-                        )
-                        .child(self.settings_views.acp_plugin_settings(&manifest.id, cx))
-                },
             )
             .into_any_element()
     }

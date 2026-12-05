@@ -1724,13 +1724,6 @@ fn default_host_tool_limit() -> u32 {
     200
 }
 
-fn sync_selection_summary(selection: &SyncSelection) -> String {
-    selection.sections.as_ref().map_or_else(
-        || "configured".to_owned(),
-        |sections| format!("{} selected", sections.len()),
-    )
-}
-
 pub enum PublicToolCall {
     RequestAccess(RequestAccessArgs),
     RevokeAccess(RevokeAccessArgs),

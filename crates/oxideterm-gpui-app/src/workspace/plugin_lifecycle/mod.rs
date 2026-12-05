@@ -379,7 +379,7 @@ impl WorkspaceApp {
         request_id: String,
         snapshot: SavedConnectionsSyncSnapshot,
         conflict_strategy: SavedConnectionsConflictStrategy,
-        cx: &mut Context<Self>,
+        _cx: &mut Context<Self>,
     ) -> plugin_runtime::PluginResponse {
         let mut store = self.connection_store.clone();
         match store.apply_saved_connections_snapshot(snapshot, conflict_strategy) {

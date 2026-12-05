@@ -559,7 +559,7 @@ impl WorkspaceApp {
         session_id: TerminalSessionId,
         input: Option<oxideterm_terminal::SerialLineEnding>,
         output: Option<oxideterm_terminal::SerialLineEnding>,
-        cx: &mut Context<Self>,
+        _cx: &mut Context<Self>,
     ) {
         self.standalone_connections
             .set_telnet_line_endings(session_id, input, output);

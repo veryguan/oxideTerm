@@ -69,7 +69,6 @@ fn search_spec_section_rank(spec: &SettingsSearchEntrySpec) -> usize {
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(crate) enum SettingsHost {
     Desktop,
-    Managed,
     Browser,
 }
 

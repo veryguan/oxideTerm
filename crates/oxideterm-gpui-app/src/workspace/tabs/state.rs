@@ -179,6 +179,14 @@ impl WorkspaceApp {
             .map(|pane| pane.read(cx).session_kind())
     }
 
+    pub(in crate::workspace) fn session_id_for_pane(
+        &self,
+        pane_id: PaneId,
+        cx: &App,
+    ) -> Option<TerminalSessionId> {
+        self.tab_host.read(cx).terminal_session_id_for_pane(pane_id)
+    }
+
     pub(in crate::workspace) fn active_terminal_kind(
         &self,
         cx: &App,

@@ -847,7 +847,7 @@ impl InputHandler for WorkspaceInputHandler {
     fn bounds_for_range(
         &mut self,
         range_utf16: Range<usize>,
-        window: &mut Window,
+        _window: &mut Window,
         cx: &mut App,
     ) -> Option<Bounds<Pixels>> {
         let target = self.active_ime_target(cx)?;
@@ -1959,7 +1959,7 @@ impl WorkspaceApp {
         position: Point<Pixels>,
         relative_x: Pixels,
         window: &mut Window,
-        cx: &App,
+        _cx: &App,
     ) -> usize {
         let lines = multiline_ime_line_ranges(target, text, bounds);
         if lines.is_empty() {
@@ -3043,7 +3043,7 @@ impl WorkspaceApp {
         text: &str,
         selection: &WorkspaceImeSelection,
         keystroke: &Keystroke,
-        cx: &App,
+        _cx: &App,
     ) -> Option<usize> {
         let text_len = text.encode_utf16().count();
         let key = keystroke.key.as_str();

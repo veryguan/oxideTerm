@@ -8,18 +8,16 @@ use super::WorkspaceApp;
 use gpui::Context;
 
 #[cfg(test)]
-use oxideterm_gpui_ui::select::browser_focus_visible;
-pub(crate) use oxideterm_gpui_ui::select::{
-    BrowserFocusOrigin, BrowserSelectKeyDirection, browser_select_next_index,
-    close_browser_trigger_select,
+use oxideterm_gpui_ui::select::{
+    BrowserSelectKeyDirection, browser_focus_visible, browser_select_next_index,
 };
+pub(crate) use oxideterm_gpui_ui::select::{BrowserFocusOrigin, close_browser_trigger_select};
 
 #[cfg(test)]
-use oxideterm_gpui_ui::confirm::FocusCycle;
-pub(crate) use oxideterm_gpui_ui::confirm::{
-    ModalFooterInputKeyAction, ModalFooterKeyAction, modal_footer_input_key_action,
-    modal_footer_key_action,
+use oxideterm_gpui_ui::confirm::{
+    FocusCycle, ModalFooterInputKeyAction, modal_footer_input_key_action,
 };
+pub(crate) use oxideterm_gpui_ui::confirm::{ModalFooterKeyAction, modal_footer_key_action};
 
 #[cfg(test)]
 pub(crate) use oxideterm_gpui_ui::confirm::{

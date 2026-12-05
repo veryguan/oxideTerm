@@ -1,4 +1,4 @@
-use gpui::{Div, PathPromptOptions, Rgba};
+use gpui::{Div, Rgba};
 use oxideterm_settings::{Language, PersistedSettings, RemoteShellIntegrationMode};
 use oxideterm_settings_model::{
     SettingsDynamicSectionCounts, SettingsInputDraftApply, SettingsSectionId, ThemeTarget,
