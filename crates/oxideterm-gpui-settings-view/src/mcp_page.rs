@@ -22,6 +22,7 @@ use oxideterm_gpui_ui::{
 use oxideterm_public_mcp::{
     ApprovalProjection, ApprovalRef, ClientApprovalMode, ClientProjection, ClientRef, ToolGroup,
 };
+use oxideterm_theme::ThemeTokens;
 use std::{collections::HashMap, ops::Deref, rc::Rc};
 
 const SETTINGS_NETWORK_PORT_FIELD_WIDTH: f32 = 140.0;
@@ -802,8 +803,8 @@ impl McpSettingsPage<'_> {
                     )),
                 )
                 .into_any_element();
-                items.push(settings_ai_tool_policy_item(
-                    &self.tokens,
+                items.push(mcp_tool_policy_item(
+                    self.tokens,
                     self.i18n.t(public_mcp_tool_group_label_key(tool_group)),
                     control,
                 ));
@@ -816,8 +817,8 @@ impl McpSettingsPage<'_> {
                     .max_w_full()
                     .pr(px(12.0))
                     .pb(px(12.0))
-                    .child(settings_ai_tool_policy_group(
-                        &self.tokens,
+                    .child(mcp_tool_policy_group(
+                        self.tokens,
                         self.i18n.t(title_key),
                         String::new(),
                         div()
@@ -973,4 +974,95 @@ impl Render for McpClientDialog {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         (self.body)(cx).unwrap_or_else(|| div().into_any_element())
     }
+}
+
+fn mcp_tool_policy_item(
+    tokens: &ThemeTokens,
+    label: String,
+    control: AnyElement,
+) -> AnyElement {
+    div()
+        .w_full()
+        .min_w(px(0.0))
+        .flex()
+        .flex_row()
+        .items_center()
+        .justify_between()
+        .gap(px(8.0))
+        .py(px(4.0))
+        .child(
+            div()
+                .flex_1()
+                .min_w(px(0.0))
+                .text_size(px(tokens.metrics.ui_text_xs))
+                .text_color(rgb(tokens.ui.text))
+                .child(label),
+        )
+        .child(control)
+        .into_any_element()
+}
+
+fn mcp_tool_policy_group(
+    tokens: &ThemeTokens,
+    title: String,
+    description: String,
+    trailing: AnyElement,
+    items: Vec<AnyElement>,
+) -> AnyElement {
+    let description = (!description.is_empty()).then_some(description);
+    div()
+        .w_full()
+        .min_w(px(0.0))
+        .rounded(px(tokens.radii.md))
+        .border_1()
+        .border_color(rgb(tokens.ui.border))
+        .bg(rgb(tokens.ui.bg_card))
+        .p(px(12.0))
+        .flex()
+        .flex_col()
+        .gap(px(8.0))
+        .child(
+            div()
+                .w_full()
+                .min_w(px(0.0))
+                .flex()
+                .flex_row()
+                .items_center()
+                .justify_between()
+                .gap(px(8.0))
+                .child(
+                    div()
+                        .flex_1()
+                        .min_w(px(0.0))
+                        .flex()
+                        .flex_col()
+                        .gap(px(2.0))
+                        .child(
+                            div()
+                                .text_size(px(tokens.metrics.ui_text_sm))
+                                .font_weight(gpui::FontWeight::SEMIBOLD)
+                                .text_color(rgb(tokens.ui.text_heading))
+                                .child(title),
+                        )
+                        .when_some(description, |col, text| {
+                            col.child(
+                                div()
+                                    .text_size(px(tokens.metrics.ui_text_xs))
+                                    .text_color(rgb(tokens.ui.text_muted))
+                                    .child(text),
+                            )
+                        }),
+                )
+                .child(trailing),
+        )
+        .child(
+            div()
+                .w_full()
+                .min_w(px(0.0))
+                .flex()
+                .flex_col()
+                .gap(px(2.0))
+                .children(items),
+        )
+        .into_any_element()
 }
