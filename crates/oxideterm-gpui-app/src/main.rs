@@ -8,7 +8,6 @@ mod assets;
 mod bundled_fonts;
 mod keybindings;
 mod logging;
-mod migration_snapshot;
 mod platform;
 mod portable_bootstrap;
 mod single_instance;
@@ -85,13 +84,6 @@ fn main() {
             }
         }
         _ => {}
-    }
-    // Only the primary process may snapshot mutable stores. This still runs
-    // before SettingsStore or ConnectionStore can perform migrations.
-    let settings_path = oxideterm_settings::default_settings_path();
-    if let Err(error) = migration_snapshot::ensure_pre_2_0_migration_snapshot(&settings_path) {
-        eprintln!("failed to create the pre-2.0 migration snapshot: {error:#}");
-        std::process::exit(1);
     }
     let handoff_launch =
         single_instance::read_connection_launch_file(native_launch_args.handoff_path)

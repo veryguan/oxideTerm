@@ -22,13 +22,9 @@ pub(in crate::workspace) struct VersionMigrationState {
 
 impl VersionMigrationState {
     pub(in crate::workspace) fn from_settings_path(
-        settings_path: &std::path::Path,
+        _settings_path: &std::path::Path,
         _onboarding_completed: bool,
     ) -> anyhow::Result<Self> {
-        // Never display startup migration wizards; silently acknowledge any pending notice.
-        if crate::migration_snapshot::pre_2_0_migration_notice_pending(settings_path)? {
-            crate::migration_snapshot::acknowledge_pre_2_0_migration_notice(settings_path)?;
-        }
         Ok(Self {
             open: false,
             step: 0,

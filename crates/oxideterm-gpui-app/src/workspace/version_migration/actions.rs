@@ -48,19 +48,8 @@ impl WorkspaceApp {
         &mut self,
         cx: &mut Context<Self>,
     ) {
-        match crate::migration_snapshot::acknowledge_pre_2_0_migration_notice(
-            self.settings_store.path(),
-        ) {
-            Ok(()) => {
-                self.version_migration.open = false;
-                self.version_migration.error = None;
-            }
-            Err(error) => {
-                // Keep the page open when acknowledgement persistence fails so
-                // the notice is not silently lost on the next application start.
-                self.version_migration.error = Some(error.to_string());
-            }
-        }
+        self.version_migration.open = false;
+        self.version_migration.error = None;
         cx.notify();
     }
 

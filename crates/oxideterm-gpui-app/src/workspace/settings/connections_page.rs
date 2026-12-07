@@ -219,8 +219,6 @@ mod settings_connection_entity_tests {
                 ..Default::default()
             }])
             .unwrap();
-        crate::migration_snapshot::acknowledge_pre_2_0_migration_notice(&default_settings_path())
-            .unwrap();
         cx.executor().allow_parking();
         let (shell, cx) = cx.add_window_view(|window, cx| {
             let workspace = cx.new(|cx| WorkspaceApp::new(window, cx, None, None).unwrap());
@@ -282,8 +280,6 @@ mod settings_connection_entity_tests {
         store.settings_mut().onboarding_disclaimer_accepted = true;
         store.settings_mut().ssh_config.auto_load_hosts = false;
         store.save().unwrap();
-        crate::migration_snapshot::acknowledge_pre_2_0_migration_notice(&default_settings_path())
-            .unwrap();
         cx.executor().allow_parking();
         let (shell, cx) = cx.add_window_view(|window, cx| {
             let workspace = cx.new(|cx| WorkspaceApp::new(window, cx, None, None).unwrap());
