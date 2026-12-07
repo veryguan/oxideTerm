@@ -553,7 +553,7 @@ impl Render for MeasuredTabStrip {
                 .flex()
                 .flex_row()
                 .items_center()
-                .gap(px(8.0))
+                .gap(px(6.0))
                 .when(show_reconnect_progress, |tab| {
                     tab.border_1().border_color(rgb(theme.warning))
                 })

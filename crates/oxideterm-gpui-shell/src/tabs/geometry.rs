@@ -8,7 +8,7 @@ use std::{cell::RefCell, collections::HashMap, time::Duration};
 use web_time::Instant;
 
 pub const VERTICAL_TABBAR_WIDTH: f32 = 196.0;
-pub const VERTICAL_TAB_ROW_HEIGHT: f32 = 32.0;
+pub const VERTICAL_TAB_ROW_HEIGHT: f32 = 28.0;
 pub const VERTICAL_TAB_HEADER_HEIGHT: f32 = 34.0;
 pub const VERTICAL_TAB_LEADING_OFFSET: f32 = 4.0;
 

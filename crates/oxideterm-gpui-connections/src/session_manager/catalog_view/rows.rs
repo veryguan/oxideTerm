@@ -1744,6 +1744,7 @@ impl CatalogView {
                     .flex_1()
                     .flex()
                     .items_center()
+                    .justify_between()
                     .gap(px(6.0))
                     .overflow_hidden()
                     .child(
