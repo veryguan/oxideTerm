@@ -31,6 +31,7 @@
       "confirm_delete_group": "Supprimer le groupe \"{{name}}\" ? Les sessions enregistrées de ce groupe et de ses sous-groupes seront déplacées dans Non groupées."
     },
     "table": {
+      "manual": "Personnalisé",
       "name": "Nom",
       "host": "Hôte",
       "port": "Port",

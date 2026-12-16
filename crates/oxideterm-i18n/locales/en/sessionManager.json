@@ -31,6 +31,7 @@
       "confirm_delete_group": "Delete group \"{{name}}\"? Saved sessions in this group and its nested groups will be moved to Ungrouped."
     },
     "table": {
+      "manual": "Custom",
       "name": "Name",
       "host": "Host",
       "port": "Port",

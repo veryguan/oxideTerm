@@ -500,6 +500,14 @@ impl PortableCatalogView {
                 return;
             }
             A::Move { targets, group } => E::MoveToGroup { targets, group },
+            A::Reorder {
+                targets,
+                target_group,
+                ..
+            } => E::MoveToGroup {
+                targets,
+                group: target_group,
+            },
             A::MoveSelected(group) => {
                 let targets = self
                     .manager

@@ -31,6 +31,7 @@
       "confirm_delete_group": "Gruppe \"{{name}}\" löschen? Gespeicherte Sitzungen dieser Gruppe und ihrer Untergruppen werden in Nicht gruppiert verschoben."
     },
     "table": {
+      "manual": "Benutzerdefiniert",
       "name": "Name",
       "host": "Host",
       "port": "Port",

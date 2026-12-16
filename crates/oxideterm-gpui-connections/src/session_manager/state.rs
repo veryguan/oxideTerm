@@ -108,6 +108,7 @@ impl SessionManagerViewMode {
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum SessionSortField {
+    Manual,
     Name,
     Host,
     Port,
@@ -120,6 +121,7 @@ pub enum SessionSortField {
 impl SessionSortField {
     pub fn label_key(self) -> &'static str {
         match self {
+            Self::Manual => "sessionManager.table.manual",
             Self::Name => "sessionManager.table.name",
             Self::Host => "sessionManager.table.host",
             Self::Port => "sessionManager.table.port",

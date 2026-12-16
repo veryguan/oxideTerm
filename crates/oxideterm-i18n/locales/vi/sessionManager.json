@@ -31,6 +31,7 @@
       "confirm_delete_group": "Xóa nhóm \"{{name}}\"? Các phiên đã lưu trong nhóm này và các nhóm con sẽ được chuyển sang Chưa phân nhóm."
     },
     "table": {
+      "manual": "Tùy chỉnh",
       "name": "Tên",
       "host": "Máy chủ",
       "port": "Cổng",

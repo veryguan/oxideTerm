@@ -103,6 +103,18 @@ impl WorkspaceApp {
             CatalogAction::Move { targets, group } => {
                 return self.move_dragged_sessions_to_group(&targets, group.as_deref(), cx);
             }
+            CatalogAction::Reorder {
+                targets,
+                target,
+                target_group,
+            } => {
+                return self.reorder_dragged_sessions(
+                    &targets,
+                    &target,
+                    target_group.as_deref(),
+                    cx,
+                );
+            }
             CatalogAction::StopTunnel(id) => {
                 self.stop_ssh_tunnel(&id, false, cx);
                 return;

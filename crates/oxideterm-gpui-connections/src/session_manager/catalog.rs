@@ -384,15 +384,40 @@ pub fn session_manager_item_pointer_action(
     }
 }
 
+pub fn session_target_order_key(target: &SessionManagerSelectionTarget) -> String {
+    match target {
+        SessionManagerSelectionTarget::Tunnel(id) => format!("tunnel:{id}"),
+        SessionManagerSelectionTarget::Plugin(id) => format!("plugin:{id}"),
+        SessionManagerSelectionTarget::Connection(id) => format!("connection:{id}"),
+        SessionManagerSelectionTarget::Serial(id) => format!("serial:{id}"),
+        SessionManagerSelectionTarget::Container(id) => format!("container:{id}"),
+        SessionManagerSelectionTarget::Ble(id) => format!("ble:{id}"),
+        SessionManagerSelectionTarget::LocalTerminal(id) => format!("local_terminal:{id}"),
+        SessionManagerSelectionTarget::Telnet(id) => format!("telnet:{id}"),
+        SessionManagerSelectionTarget::Ftp(id) => format!("ftp:{id}"),
+        SessionManagerSelectionTarget::Mosh(id) => format!("mosh:{id}"),
+        SessionManagerSelectionTarget::StandaloneSftp(id) => format!("standalone_sftp:{id}"),
+        SessionManagerSelectionTarget::RemoteDesktop(id) => format!("remote_desktop:{id}"),
+    }
+}
+
 pub(super) fn filtered_catalog<T: CatalogEntry>(
     items: impl Iterator<Item = T>,
     state: &super::SessionManagerState,
+) -> Vec<T> {
+    filtered_catalog_with_order(items, state, &[])
+}
+
+pub(super) fn filtered_catalog_with_order<T: CatalogEntry>(
+    items: impl Iterator<Item = T>,
+    state: &super::SessionManagerState,
+    item_order: &[String],
 ) -> Vec<T> {
     let query = state.search_query.trim().to_lowercase();
     let mut items = items
         .filter(|item| query.is_empty() || item.matches_query(&query))
         .collect::<Vec<_>>();
-    sort_session_manager_items(&mut items, state.sort_field, state.sort_direction);
+    sort_session_manager_items_with_order(&mut items, state.sort_field, state.sort_direction, item_order);
     items
 }
 
@@ -400,6 +425,15 @@ pub(super) fn sort_session_manager_items<T: CatalogEntry>(
     items: &mut [T],
     field: SessionSortField,
     direction: SortDirection,
+) {
+    sort_session_manager_items_with_order(items, field, direction, &[]);
+}
+
+pub(super) fn sort_session_manager_items_with_order<T: CatalogEntry>(
+    items: &mut [T],
+    field: SessionSortField,
+    direction: SortDirection,
+    item_order: &[String],
 ) {
     fn sort<T: CatalogEntry, K: Ord>(
         items: &mut [T],
@@ -421,6 +455,20 @@ pub(super) fn sort_session_manager_items<T: CatalogEntry>(
         }
     }
     match field {
+        SessionSortField::Manual => {
+            let order_rank = item_order
+                .iter()
+                .enumerate()
+                .map(|(index, key)| (key.as_str(), index))
+                .collect::<HashMap<_, _>>();
+            items.sort_by_cached_key(|item| {
+                let rank = item
+                    .selection_target()
+                    .and_then(|target| order_rank.get(session_target_order_key(&target).as_str()).copied())
+                    .unwrap_or(usize::MAX);
+                (rank, item.name().to_lowercase(), item.id().to_owned())
+            });
+        }
         SessionSortField::Name => sort(items, direction, |_| ()),
         SessionSortField::Host => sort(items, direction, |item| item.host().to_lowercase()),
         SessionSortField::Port => sort(items, direction, T::port_sort_key),

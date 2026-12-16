@@ -138,6 +138,26 @@ impl ConnectionStore {
         &self.data.groups
     }
 
+    pub fn item_order(&self) -> &[String] {
+        &self.data.item_order
+    }
+
+    pub fn set_item_order(&mut self, order: Vec<String>) -> Result<()> {
+        let mut deduped = Vec::with_capacity(order.len());
+        let mut seen = std::collections::HashSet::with_capacity(order.len());
+        for key in order {
+            if !key.is_empty() && seen.insert(key.clone()) {
+                deduped.push(key);
+            }
+        }
+        let previous = std::mem::replace(&mut self.data.item_order, deduped);
+        if let Err(err) = self.save() {
+            self.data.item_order = previous;
+            return Err(err);
+        }
+        Ok(())
+    }
+
     pub fn get(&self, id: &str) -> Option<&SavedConnection> {
         self.data.connections.iter().find(|conn| conn.id == id)
     }

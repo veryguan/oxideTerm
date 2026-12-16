@@ -41,7 +41,7 @@ use catalog::{CatalogEntry, session_manager_tree_with_sources};
 pub use catalog::{
     CatalogRow, DiscoveryCatalogGroup, SessionManagerGridRow, SessionManagerItemPointerAction,
     SessionManagerTreeRow, TunnelDisplayStatus, collect_session_group_paths, group_display_name,
-    session_manager_item_pointer_action, session_manager_tree_row_rails,
+    session_manager_item_pointer_action, session_manager_tree_row_rails, session_target_order_key,
 };
 #[cfg(not(target_family = "wasm"))]
 pub use catalog_native::*;

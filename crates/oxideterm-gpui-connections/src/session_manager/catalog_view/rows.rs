@@ -1206,6 +1206,7 @@ impl CatalogView {
                 .map(|item| {
                     let context_target = item.row_action_target();
                     let drop_group = item.group().map(ToOwned::to_owned);
+                    let drop_target = item.selection_target();
                     let theme = self.tokens.ui;
                     let radius = self.tokens.radii.sm;
                     let row = self
@@ -1218,8 +1219,16 @@ impl CatalogView {
                             cx,
                         )
                         .when(item.discovery_source().is_none(), |row| {
-                            row.drag_over::<SessionManagerDrag>(move |row, _drag, _window, _cx| {
-                                // Every visible child row participates in its nearest folder's drop area.
+                            let drag_over_target = drop_target.clone();
+                            let can_drop_target = drop_target.clone();
+                            row.drag_over::<SessionManagerDrag>(move |row, drag, _window, _cx| {
+                                if drag_over_target.as_ref().is_some_and(|target| {
+                                    drag.targets.len() == 1 && &drag.targets[0] == target
+                                }) {
+                                    return row;
+                                }
+                                // Every visible child row accepts drops for reordering within its
+                                // group or moving from another group into this position.
                                 let row = if sidebar {
                                     row.rounded(px(radius))
                                 } else {
@@ -1229,14 +1238,29 @@ impl CatalogView {
                                     .border_color(rgb(theme.accent))
                                     .bg(rgba((theme.accent << 8) | MANAGER_DRAG_GROUP_BG_ALPHA))
                             })
-                            .can_drop(|drag, _window, _cx| drag.is::<SessionManagerDrag>())
+                            .can_drop(move |drag, _window, _cx| {
+                                drag.downcast_ref::<SessionManagerDrag>().is_some_and(|drag| {
+                                    !can_drop_target.as_ref().is_some_and(|target| {
+                                        drag.targets.len() == 1 && &drag.targets[0] == target
+                                    })
+                                })
+                            })
                             .on_drop(cx.listener(
                                 move |this, drag: &SessionManagerDrag, _window, cx| {
-                                    this.move_dragged_sessions_to_group(
-                                        &drag.targets,
-                                        drop_group.as_deref(),
-                                        cx,
-                                    );
+                                    if let Some(target) = drop_target.clone() {
+                                        this.reorder_dragged_sessions(
+                                            &drag.targets,
+                                            target,
+                                            drop_group.as_deref(),
+                                            cx,
+                                        );
+                                    } else {
+                                        this.move_dragged_sessions_to_group(
+                                            &drag.targets,
+                                            drop_group.as_deref(),
+                                            cx,
+                                        );
+                                    }
                                     cx.stop_propagation();
                                 },
                             ))

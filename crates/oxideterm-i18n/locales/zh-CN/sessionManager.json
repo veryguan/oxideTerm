@@ -31,6 +31,7 @@
       "confirm_delete_group": "删除分组 \"{{name}}\"？此分组及其嵌套分组中的已保存会话将移至未分组。"
     },
     "table": {
+      "manual": "自定义",
       "name": "名称",
       "host": "主机",
       "port": "端口",

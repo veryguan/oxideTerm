@@ -260,7 +260,7 @@ impl super::SessionManagerState {
                     .cloned()
                     .map(SessionManagerDisplayItem::Discovery),
             );
-        super::catalog::filtered_catalog(items, self)
+        super::catalog::filtered_catalog_with_order(items, self, store.item_order())
     }
 }
 

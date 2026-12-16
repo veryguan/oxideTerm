@@ -31,6 +31,7 @@
       "confirm_delete_group": "Excluir o grupo \"{{name}}\"? As sessões salvas deste grupo e de seus subgrupos serão movidas para Sem grupo."
     },
     "table": {
+      "manual": "Personalizado",
       "name": "Nome",
       "host": "Host",
       "port": "Porta",

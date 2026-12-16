@@ -389,12 +389,120 @@ impl CatalogGroups<'_> {
         group: Option<&str>,
         cx: &mut App,
     ) {
-        self.move_session_targets_to_group(
+        let _ = self.move_session_targets_to_group(
             targets,
             group,
             SessionManagerMoveInteraction::DragDrop,
             cx,
         );
+    }
+
+    pub fn reorder_dragged_sessions(
+        &mut self,
+        targets: &[SessionManagerSelectionTarget],
+        drop_target: &SessionManagerSelectionTarget,
+        target_group: Option<&str>,
+        cx: &mut App,
+    ) {
+        if targets.is_empty() || (targets.len() == 1 && &targets[0] == drop_target) {
+            return;
+        }
+        let target_key = session_target_order_key(drop_target);
+        // Snapshot the currently displayed order before mutating groups or sort mode so
+        // unaffected hosts keep their exact visual positions on the first manual drag.
+        let mut order_keys = self
+            .manager
+            .read(cx)
+            .display_catalog(self.store, self.tunnels.clone())
+            .into_iter()
+            .filter_map(|item| item.selection_target())
+            .map(|target| session_target_order_key(&target))
+            .collect::<Vec<_>>();
+        let mut seen = HashSet::with_capacity(order_keys.len());
+        order_keys.retain(|key| seen.insert(key.clone()));
+
+        let dragged_set = targets
+            .iter()
+            .filter(|target| *target != drop_target)
+            .map(session_target_order_key)
+            .collect::<HashSet<_>>();
+        if dragged_set.is_empty() {
+            return;
+        }
+
+        let mut dragged_keys = order_keys
+            .iter()
+            .filter(|key| dragged_set.contains(*key))
+            .cloned()
+            .collect::<Vec<_>>();
+        for target in targets {
+            if target == drop_target {
+                continue;
+            }
+            let key = session_target_order_key(target);
+            if !dragged_keys.contains(&key) {
+                dragged_keys.push(key);
+            }
+        }
+
+        // Dragging from above the drop target within the same group places the dragged
+        // item(s) below the target; dragging from below (or another group) places them above.
+        let same_group_drag = targets.iter().any(|target| {
+            target != drop_target
+                && self
+                    .session_target_group(target)
+                    .is_some_and(|current| current.as_deref() == target_group)
+        });
+        let target_pos_before = order_keys.iter().position(|key| key == &target_key);
+        let first_dragged_pos = dragged_keys
+            .first()
+            .and_then(|first| order_keys.iter().position(|key| key == first));
+        let insert_after = same_group_drag
+            && matches!(
+                (first_dragged_pos, target_pos_before),
+                (Some(drag_pos), Some(target_pos)) if drag_pos < target_pos
+            );
+
+        if !self.move_session_targets_to_group(
+            targets,
+            target_group,
+            SessionManagerMoveInteraction::DragDrop,
+            cx,
+        ) {
+            return;
+        }
+
+        order_keys.retain(|key| !dragged_set.contains(key));
+        if let Some(target_pos) = order_keys.iter().position(|key| key == &target_key) {
+            let insert_index = if insert_after {
+                target_pos + 1
+            } else {
+                target_pos
+            };
+            order_keys.splice(insert_index..insert_index, dragged_keys);
+        } else {
+            order_keys.extend(dragged_keys);
+        }
+
+        match self.store.set_item_order(order_keys) {
+            Ok(()) => {
+                self.manager.update(cx, |session_manager, cx| {
+                    session_manager.sort_field = SessionSortField::Manual;
+                    session_manager.sort_direction = SortDirection::Asc;
+                    if let Some(group) = target_group {
+                        expand_group_path(group, &mut session_manager.expanded_groups);
+                    }
+                    cx.notify();
+                });
+                self.wrote = true;
+            }
+            Err(error) => {
+                let status = error.to_string();
+                self.manager.update(cx, |session_manager, cx| {
+                    session_manager.set_status(Some(status), cx)
+                });
+            }
+        }
     }
 
     fn move_session_targets_to_group(
@@ -403,7 +511,7 @@ impl CatalogGroups<'_> {
         group: Option<&str>,
         interaction: SessionManagerMoveInteraction,
         cx: &mut App,
-    ) {
+    ) -> bool {
         let mut connection_ids = Vec::new();
         let mut serial_profile_ids = Vec::new();
         let mut ble_profile_ids = Vec::new();
@@ -465,14 +573,14 @@ impl CatalogGroups<'_> {
                     cx.notify();
                 });
             }
-            return;
+            return true;
         }
         let previous_tunnel_groups = match self.move_ssh_tunnels_to_group(&tunnel_ids, group) {
             Ok(groups) => groups,
             Err(error) => {
                 self.manager
                     .update(cx, |state, cx| state.set_status(Some(error), cx));
-                return;
+                return false;
             }
         };
         match self.store.move_session_assets_to_group(
@@ -500,7 +608,7 @@ impl CatalogGroups<'_> {
                     self.manager.update(cx, |session_manager, cx| {
                         session_manager.set_status(Some(error), cx)
                     });
-                    return;
+                    return false;
                 };
                 let count = count + container_count + tunnel_ids.len();
                 self.manager.update(cx, |session_manager, cx| {
@@ -527,6 +635,7 @@ impl CatalogGroups<'_> {
                 if count > 0 {
                     self.wrote = true;
                 }
+                true
             }
             Err(error) => {
                 let status = error.to_string();
@@ -537,6 +646,7 @@ impl CatalogGroups<'_> {
                 self.manager.update(cx, |session_manager, cx| {
                     session_manager.set_status(Some(status), cx)
                 });
+                false
             }
         }
     }

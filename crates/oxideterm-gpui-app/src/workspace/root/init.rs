@@ -202,6 +202,14 @@ impl WorkspaceApp {
             forwarding_runtime.handle().clone(),
             cx,
         );
+        if !connection_store.item_order().is_empty() {
+            connections.session_manager.update(cx, |manager, _cx| {
+                manager.sort_field =
+                    oxideterm_gpui_connections::session_manager::SessionSortField::Manual;
+                manager.sort_direction =
+                    oxideterm_gpui_connections::session_manager::SortDirection::Asc;
+            });
+        }
         let connection_flow = connections.flow.clone();
         let settings_path = settings_store.path().to_path_buf();
         let connections_path = connection_store.path().to_path_buf();
@@ -987,9 +995,18 @@ impl WorkspaceApp {
             );
             self.sync_ssh_config_sync_service();
             self.reconcile_discovery_sources(cx);
+            let has_manual_order = !self.connection_store.item_order().is_empty();
             self.connections
                 .session_manager
-                .update(cx, |_, cx| cx.notify());
+                .update(cx, |manager, cx| {
+                    if has_manual_order {
+                        manager.sort_field =
+                            oxideterm_gpui_connections::session_manager::SessionSortField::Manual;
+                        manager.sort_direction =
+                            oxideterm_gpui_connections::session_manager::SortDirection::Asc;
+                    }
+                    cx.notify();
+                });
         } else {
             self.settings_workspace
                 .update(cx, |settings, _| settings.acknowledge_external_store_state());

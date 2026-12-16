@@ -2602,6 +2602,8 @@ pub struct ConnectionStoreData {
     pub pending_keychain_cleanup: Vec<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub pending_privilege_keychain_cleanup: Vec<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub item_order: Vec<String>,
 }
 
 impl Default for ConnectionStoreData {
@@ -2643,6 +2645,7 @@ impl Default for ConnectionStoreData {
             ssh_common_privilege_credentials: Vec::new(),
             pending_keychain_cleanup: Vec::new(),
             pending_privilege_keychain_cleanup: Vec::new(),
+            item_order: Vec::new(),
         }
     }
 }

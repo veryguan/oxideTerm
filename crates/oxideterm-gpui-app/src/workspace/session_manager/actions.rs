@@ -455,4 +455,16 @@ impl WorkspaceApp {
             catalog.move_dragged_sessions_to_group(targets, group, cx)
         });
     }
+
+    pub(super) fn reorder_dragged_sessions(
+        &mut self,
+        targets: &[SessionManagerSelectionTarget],
+        drop_target: &SessionManagerSelectionTarget,
+        target_group: Option<&str>,
+        cx: &mut Context<Self>,
+    ) {
+        self.update_catalog_groups(cx, |catalog, cx| {
+            catalog.reorder_dragged_sessions(targets, drop_target, target_group, cx)
+        });
+    }
 }

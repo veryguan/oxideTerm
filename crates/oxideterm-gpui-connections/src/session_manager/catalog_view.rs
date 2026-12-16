@@ -133,6 +133,11 @@ pub enum CatalogAction {
         targets: Vec<SessionManagerSelectionTarget>,
         group: Option<String>,
     },
+    Reorder {
+        targets: Vec<SessionManagerSelectionTarget>,
+        target: SessionManagerSelectionTarget,
+        target_group: Option<String>,
+    },
     StopTunnel(String),
     StartTunnels(Vec<String>),
     ShowBatchAdd,
@@ -286,6 +291,24 @@ impl CatalogView {
             CatalogAction::Move {
                 targets: targets.to_vec(),
                 group: group.map(str::to_owned),
+            },
+            None,
+            cx,
+        );
+    }
+
+    fn reorder_dragged_sessions(
+        &self,
+        targets: &[SessionManagerSelectionTarget],
+        target: SessionManagerSelectionTarget,
+        target_group: Option<&str>,
+        cx: &mut App,
+    ) {
+        self.action(
+            CatalogAction::Reorder {
+                targets: targets.to_vec(),
+                target,
+                target_group: target_group.map(str::to_owned),
             },
             None,
             cx,
