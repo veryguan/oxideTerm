@@ -705,7 +705,6 @@ impl WorkspaceApp {
         self.bind_sftp_surface_lease(SftpSurfaceId::Sidebar, &node_id);
         self.embedded_sftp_node_id = Some(node_id.clone());
         self.active_ssh_node_id = Some(node_id.clone());
-        self.expanded_ssh_nodes.insert(node_id.clone());
         self.sftp_view().update(cx, |sftp, cx| {
             sftp.activate_view(SftpSurfaceId::Sidebar, SftpRemoteId::Node(node_id));
             cx.notify();

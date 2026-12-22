@@ -650,8 +650,6 @@ impl WorkspaceApp {
                     self.saved_ssh_nodes
                         .insert(saved_connection_id, child_id.clone());
                 }
-                self.expanded_ssh_nodes.insert(parent_id);
-                self.expanded_ssh_nodes.insert(child_id.clone());
                 self.active_ssh_node_id = Some(child_id.clone());
                 self.connections.finish_drill_down_form(&self.i18n, cx);
                 self.ensure_node_connection_started(&child_id, cx);

@@ -125,10 +125,56 @@ impl WorkspaceApp {
             else {
                 continue;
             };
-            if let Some(pane) = self.tab_host.read(cx).panes().get(&pane_id).cloned() {
-                pane.update(cx, |pane, cx| pane.set_input_locked(locked, cx));
+            let Some(pane) = self.tab_host.read(cx).panes().get(&pane_id).cloned() else {
+                continue;
+            };
+            pane.update(cx, |pane, cx| pane.set_input_locked(locked, cx));
+
+            // Reconcile stale WaitingForConnection UI state against runtime ownership:
+            // once the node has no active connect/reconnect work left, a waiting pane
+            // has no event that can wake it and must return to an actionable state.
+            let (has_active_work, has_pending_open) = {
+                let runtime = self.workspace_runtime.read(cx);
+                (
+                    runtime.has_active_node_connect_work(&node_id),
+                    runtime.has_pending_ssh_terminal_reconnect(&node_id, session_id),
+                )
+            };
+            let node_ready = self.node_is_ready_for_terminal(&node_id);
+            if !has_active_work && (!node_ready || !has_pending_open) {
+                if has_pending_open && !node_ready {
+                    self.workspace_runtime.update(cx, |runtime, _cx| {
+                        runtime.remove_pending_ssh_terminal_reconnect(&node_id, session_id);
+                    });
+                }
+                pane.update(cx, |pane, cx| {
+                    pane.clear_ssh_reconnect_waiting(cx);
+                });
             }
         }
+    }
+
+    pub(in crate::workspace) fn clear_ssh_reconnect_waiting_for_node(
+        &mut self,
+        node_id: &NodeId,
+        cx: &mut Context<Self>,
+    ) -> bool {
+        let mut cleared = false;
+        for session_id in self
+            .workspace_runtime
+            .read(cx)
+            .ssh_terminal_session_ids_for_node(node_id)
+        {
+            if let Some(location) = self.tab_host.read(cx).terminal_location(session_id)
+                && let Some(pane) = self
+                    .tab_host
+                    .read(cx)
+                    .terminal_pane_for_target(location.pane_id, session_id)
+            {
+                cleared |= pane.update(cx, |pane, cx| pane.clear_ssh_reconnect_waiting(cx));
+            }
+        }
+        cleared
     }
 
     fn ssh_terminal_input_locked_for_node(&self, node_id: &NodeId) -> bool {
@@ -210,13 +256,14 @@ impl WorkspaceApp {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> bool {
-        if let Some(node_id) = effect.reconnect_node()
-            && let Some(origin) = self.node_router.runtime_store().discovery_origin(node_id)
+        if let Some(node_id) = effect.reconnect_node().cloned()
+            && let Some(origin) = self.node_router.runtime_store().discovery_origin(&node_id)
             && origin.invalidation().is_cancelled()
         {
             self.workspace_runtime.update(cx, |runtime, cx| {
                 runtime.cancel_discovery_reconnect(&origin.instance_id, cx);
             });
+            self.clear_ssh_reconnect_waiting_for_node(&node_id, cx);
             return false;
         }
         let mut changed = false;
@@ -350,25 +397,10 @@ impl WorkspaceApp {
                     error,
                     action,
                 } => {
-                    for session_id in self
-                        .workspace_runtime
-                        .read(cx)
-                        .ssh_terminal_session_ids_for_node(&node_id)
-                    {
-                        if let Some(location) = self.tab_host.read(cx).terminal_location(session_id)
-                            && let Some(pane) = self
-                                .tab_host
-                                .read(cx)
-                                .terminal_pane_for_target(location.pane_id, session_id)
-                        {
-                            // The queued opens for this node are dropped below, so the panes
-                            // still waiting for them must return to a retryable state. A shell
-                            // that already started keeps its StartingShell progress.
-                            pane.update(cx, |pane, cx| {
-                                pane.clear_ssh_reconnect_waiting(cx);
-                            });
-                        }
-                    }
+                    // The queued opens for this node are dropped below, so the panes
+                    // still waiting for them must return to a retryable state. A shell
+                    // that already started keeps its StartingShell progress.
+                    self.clear_ssh_reconnect_waiting_for_node(&node_id, cx);
                     let active_reconnect_job = !matches!(
                         &action,
                         runtime_entity::ReconnectFailureAction::InitialConnect
@@ -1450,9 +1482,20 @@ impl WorkspaceApp {
                 Some(error.clone()),
             )),
         };
+        let succeeded = result.is_ok();
         let job = self.workspace_runtime.update(cx, |runtime, _| {
             runtime.finish_reconnect_job_state(node_id, result, verification_detail)
         });
+        if succeeded && self.node_is_ready_for_terminal(node_id) {
+            self.workspace_runtime.update(cx, |runtime, cx| {
+                runtime.publish_ssh_terminal_opens_for_connected_node(node_id, cx);
+            });
+        } else if !succeeded {
+            self.workspace_runtime.update(cx, |runtime, _cx| {
+                runtime.remove_pending_ssh_terminal_opens_for_node(node_id);
+            });
+            self.clear_ssh_reconnect_waiting_for_node(node_id, cx);
+        }
         if let Some(job) = job {
             if let Some((title, variant, phase, detail)) = notice {
                 self.log_reconnect_phase(node_id, phase, detail.clone());
@@ -1611,7 +1654,13 @@ impl WorkspaceApp {
         trace_mode: ConnectionTraceMode,
         cx: &mut Context<Self>,
     ) -> bool {
-        if self.node_connection_is_active_or_connecting(node_id) {
+        if self.node_connection_is_active_or_connecting(node_id)
+            && (self.node_is_ready_for_terminal(node_id)
+                || self
+                    .workspace_runtime
+                    .read(cx)
+                    .node_has_in_flight_transport(node_id))
+        {
             return true;
         }
         if !self
@@ -1770,6 +1819,10 @@ impl WorkspaceApp {
         {
             // A failed jump host never produces a readiness event for the unreached target.
             for node in &step.trace_plan.node_ids[index..] {
+                self.workspace_runtime.update(cx, |runtime, _cx| {
+                    runtime.remove_pending_ssh_terminal_opens_for_node(node);
+                });
+                self.clear_ssh_reconnect_waiting_for_node(node, cx);
                 self.fail_queued_tunnels(node, cx);
             }
             if step.trace_plan.mode == ConnectionTraceMode::Reconnect

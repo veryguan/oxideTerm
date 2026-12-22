@@ -90,7 +90,24 @@ impl WorkspaceApp {
                 cx,
             )
         });
-        if !already_connecting && !self.ensure_node_connection_started(&node_id, cx) {
+        let started = already_connecting || self.ensure_node_connection_started(&node_id, cx);
+        if self.node_is_ready_for_terminal(&node_id) {
+            self.workspace_runtime.update(cx, |runtime, _cx| {
+                runtime.remove_pending_ssh_terminal_reconnect(&node_id, session_id);
+            });
+            if !self.allow_discovery_channel_request(&node_id, window, cx)
+                || !self.reconnect_ssh_terminal_session(session_id, &node_id, false, cx)
+            {
+                pane.update(cx, |pane, cx| pane.set_ssh_reconnect_pending(false, cx));
+            }
+            return;
+        }
+        if !started
+            || !self
+                .workspace_runtime
+                .read(cx)
+                .has_active_node_connect_work(&node_id)
+        {
             self.workspace_runtime.update(cx, |runtime, _cx| {
                 runtime.remove_pending_ssh_terminal_reconnect(&node_id, session_id);
             });

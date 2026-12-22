@@ -512,8 +512,6 @@ impl WorkspaceApp {
             remove_env: Vec::new(),
         };
         let session = self.create_terminal_tab_for_pty(terminal_config, instance, window, cx)?;
-        self.expanded_ssh_nodes
-            .insert(DiscoveryTerminalDisplay::group_id(&source.id));
         Ok(session)
     }
 
@@ -1684,10 +1682,6 @@ impl WorkspaceApp {
             config,
         )?;
         self.register_expanded_tree_nodes(None, &expansion, target_title);
-        self.expanded_ssh_nodes.insert(parent_node_id);
-        for node_id in &expansion.path_node_ids {
-            self.expanded_ssh_nodes.insert(node_id.clone());
-        }
         // A saved next hop is scoped to its current parent node. Keep the
         // per-node saved id, but do not replace the root saved-connection
         // reuse index with a context-specific child path.
@@ -2259,7 +2253,7 @@ impl WorkspaceApp {
         for request in requests {
             if let Some(session_id) = request.reconnect_session_id {
                 // An automatic node recovery can restore this same pane before the queued intent.
-                let already_running = self
+                let target_pane = self
                     .tab_host
                     .read(cx)
                     .terminal_location(session_id)
@@ -2267,18 +2261,28 @@ impl WorkspaceApp {
                         self.tab_host
                             .read(cx)
                             .terminal_pane_for_target(location.pane_id, session_id)
-                    })
-                    .is_some_and(|pane| {
-                        pane.read(cx).lifecycle().is_running()
-                            || pane.read(cx).ssh_reconnect_starting()
                     });
-                if !already_running {
-                    opened |= self.reconnect_ssh_terminal_session(
-                        session_id,
-                        &request.node_id,
-                        false,
-                        cx,
-                    );
+                let already_running = target_pane.as_ref().is_some_and(|pane| {
+                    pane.read(cx).lifecycle().is_running()
+                        || pane.read(cx).ssh_reconnect_starting()
+                });
+                if already_running {
+                    if let Some(pane) = target_pane {
+                        pane.update(cx, |pane, cx| {
+                            pane.clear_ssh_reconnect_waiting(cx);
+                        });
+                    }
+                } else if self.reconnect_ssh_terminal_session(
+                    session_id,
+                    &request.node_id,
+                    false,
+                    cx,
+                ) {
+                    opened = true;
+                } else if let Some(pane) = target_pane {
+                    pane.update(cx, |pane, cx| {
+                        pane.clear_ssh_reconnect_waiting(cx);
+                    });
                 }
                 continue;
             }

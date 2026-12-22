@@ -367,7 +367,6 @@ impl WorkspaceApp {
                 }
                 Some(OpenCandidate::InProgress(node)) => {
                     self.set_sidebar_section(SidebarSection::Sessions, cx);
-                    self.expanded_ssh_nodes.insert(node.clone());
                     self.active_ssh_node_id = Some(node);
                     cx.notify();
                     return;

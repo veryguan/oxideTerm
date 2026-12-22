@@ -2452,13 +2452,11 @@ impl WorkspaceApp {
     }
 
     fn session_group_row_expanded(&self, row: &ActiveSessionSidebarRow) -> bool {
-        // Host headers open by default so the host/user outline is visible at a
-        // glance; user rows stay closed so option stacks never crowd the list.
-        let default_expanded = row.group.as_ref().is_some_and(|group| !group.user_level);
+        // Active session groups stay collapsed by default until expanded by the user.
         self.session_group_expanded
             .get(&row.node_id)
             .copied()
-            .unwrap_or(default_expanded)
+            .unwrap_or(false)
     }
 
     fn session_group_chevron(
@@ -2652,7 +2650,7 @@ impl WorkspaceApp {
             .is_some_and(|target| self.active_session_selection.contains(target));
         let selected = focused || in_selection;
         let motion_key = format!("session-group:{}:children", node_id.0);
-        let default_expanded = !group.user_level;
+        let default_expanded = false;
         let icon_selector = format!("session-header-icon-{}", node_id.0);
         let title_selector = format!("session-header-title-{}", node_id.0);
         // Both levels share the unified header geometry: 12px chevron, 6px gap,
@@ -5523,9 +5521,23 @@ mod host_view_render_tests {
         // actually rendered its actions, not just that a hash changed.
         let options_bounds =
             |cx: &mut gpui::VisualTestContext| cx.debug_bounds("session-group-options");
-        // Host headers open by default, user rows stay closed until asked.
+        // Host and user rows stay collapsed by default until asked.
         draw_sidebar(cx);
-        assert_eq!(rendered_items(cx), 3, "host header plus two user rows");
+        assert_eq!(rendered_items(cx), 1, "collapsed host hides its user rows");
+        assert!(
+            options_bounds(cx).is_none(),
+            "a collapsed host must not render option stacks"
+        );
+
+        workspace.update(cx, |workspace, _| {
+            workspace.set_session_group_expanded(
+                NodeId::new("session-host-group:smoke.invalid"),
+                true,
+                false,
+            );
+        });
+        draw_sidebar(cx);
+        assert_eq!(rendered_items(cx), 3, "expanded host shows its two user rows");
         assert!(
             cx.debug_bounds("session-group-connection-name").is_some(),
             "the saved connection name must render on the user row"
@@ -5539,7 +5551,7 @@ mod host_view_render_tests {
             workspace.set_session_group_expanded(
                 NodeId::new("session-host-group:smoke.invalid"),
                 false,
-                true,
+                false,
             );
         });
         draw_sidebar(cx);
@@ -5549,7 +5561,7 @@ mod host_view_render_tests {
             workspace.set_session_group_expanded(
                 NodeId::new("session-host-group:smoke.invalid"),
                 true,
-                true,
+                false,
             );
             workspace.set_session_group_expanded(
                 NodeId::new("session-host-group:smoke.invalid\u{1}root"),
@@ -5673,6 +5685,11 @@ mod host_view_render_tests {
                     );
                 }
             }
+            workspace.set_session_group_expanded(
+                NodeId::new("session-host-group:smoke.invalid"),
+                true,
+                false,
+            );
             workspace.set_session_group_expanded(
                 NodeId::new("session-host-group:smoke.invalid\u{1}root"),
                 true,
@@ -5997,6 +6014,11 @@ mod host_view_render_tests {
                 ),
             );
             workspace.toggle_active_session_sidebar_view(cx);
+            workspace.set_session_group_expanded(
+                NodeId::new("session-host-group:layout-prod.invalid"),
+                true,
+                false,
+            );
             workspace.set_session_group_expanded(
                 NodeId::new("session-host-group:layout-prod.invalid\u{1}ops"),
                 true,

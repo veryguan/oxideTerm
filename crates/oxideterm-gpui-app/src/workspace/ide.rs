@@ -814,7 +814,6 @@ impl WorkspaceApp {
             self.active_surface = oxideterm_gpui_settings_view::ActiveSurface::Terminal;
         }
         self.active_ssh_node_id = Some(node_id.clone());
-        self.expanded_ssh_nodes.insert(node_id.clone());
         // The chosen backend consumes the existing node without creating a terminal.
         cx.notify();
     }
@@ -933,7 +932,6 @@ impl WorkspaceApp {
             self.active_surface = oxideterm_gpui_settings_view::ActiveSurface::Terminal;
         }
         self.active_ssh_node_id = Some(target_node_id.clone());
-        self.expanded_ssh_nodes.insert(target_node_id.clone());
         // Existing IDE surfaces do not emit SurfaceOpened during reconnect.
         // Re-register only after the real surface has restored its new node owner.
         self.register_ai_runtime_ide_surface_owner(tab_id, &target_node_id, cx);

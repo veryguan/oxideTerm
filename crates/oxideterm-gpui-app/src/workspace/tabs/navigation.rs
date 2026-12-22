@@ -19,12 +19,11 @@ use oxideterm_gpui_shell::tabs::geometry::{
 fn focus_terminal_node_projection(
     node_id: &NodeId,
     active_node_id: &mut Option<NodeId>,
-    expanded_node_ids: &mut HashSet<NodeId>,
 ) {
     // Focusing a terminal changes only navigation state. Transport readiness
-    // remains exclusively driven by registry and NodeRouter events.
+    // remains exclusively driven by registry and NodeRouter events, and active
+    // session rows stay collapsed until the user explicitly expands them.
     *active_node_id = Some(node_id.clone());
-    expanded_node_ids.insert(node_id.clone());
 }
 
 impl WorkspaceApp {
@@ -169,7 +168,6 @@ impl WorkspaceApp {
                     && let Some(node_id) = self.forwarding.read(cx).node_for_tab(active_tab_id)
                 {
                     self.active_ssh_node_id = Some(node_id.clone());
-                    self.expanded_ssh_nodes.insert(node_id.clone());
                     self.start_port_profiler_for_node_without_notify(node_id, cx);
                 }
             }
@@ -181,7 +179,6 @@ impl WorkspaceApp {
                 if let Some(active_tab_id) = self.active_content_tab_id(cx) {
                     if let Some(node_id) = self.sftp_tab_nodes.get(&active_tab_id).cloned() {
                         self.active_ssh_node_id = Some(node_id.clone());
-                        self.expanded_ssh_nodes.insert(node_id.clone());
                         let _scope = self.enter_sftp_surface(SftpSurfaceId::Tab(active_tab_id));
                         if self.sftp_view().read(cx).current_surface_id
                             != Some(SftpSurfaceId::Tab(active_tab_id))
@@ -230,7 +227,6 @@ impl WorkspaceApp {
                     && let Some(node_id) = self.ide_workspace.read(cx).node_for_tab(active_tab_id)
                 {
                     self.active_ssh_node_id = Some(node_id.clone());
-                    self.expanded_ssh_nodes.insert(node_id.clone());
                 }
             }
             Some(TabKind::SessionManager) => {
@@ -311,9 +307,6 @@ impl WorkspaceApp {
             }
             _ => None,
         };
-        if let Some(node_id) = self.active_ssh_node_id.as_ref() {
-            self.expanded_ssh_nodes.insert(node_id.clone());
-        }
     }
 
     pub(in crate::workspace) fn focus_active_pane(&mut self, window: &mut Window, cx: &mut App) {
@@ -385,7 +378,6 @@ impl WorkspaceApp {
         {
             node.terminal_ids.push(session_id);
         }
-        self.expanded_ssh_nodes.insert(node_id.clone());
         self.active_ssh_node_id = Some(node_id.clone());
         if let Some(saved_connection_id) = saved_connection_id {
             self.saved_ssh_nodes
@@ -470,11 +462,7 @@ impl WorkspaceApp {
             .read(cx)
             .ssh_terminal_node_id(session_id)
         {
-            focus_terminal_node_projection(
-                &node_id,
-                &mut self.active_ssh_node_id,
-                &mut self.expanded_ssh_nodes,
-            );
+            focus_terminal_node_projection(&node_id, &mut self.active_ssh_node_id);
         }
         self.sync_active_tab_surface(cx);
         self.needs_active_pane_focus = true;
@@ -1613,15 +1601,13 @@ mod tests {
     }
 
     #[test]
-    fn focusing_terminal_selects_and_expands_its_node() {
+    fn focusing_terminal_selects_node_without_expanding() {
         let node_id = NodeId("focus-only".to_string());
         let mut active_node_id = None;
-        let mut expanded_node_ids = HashSet::new();
 
-        focus_terminal_node_projection(&node_id, &mut active_node_id, &mut expanded_node_ids);
+        focus_terminal_node_projection(&node_id, &mut active_node_id);
 
-        assert_eq!(active_node_id, Some(node_id.clone()));
-        assert!(expanded_node_ids.contains(&node_id));
+        assert_eq!(active_node_id, Some(node_id));
     }
 
     #[test]

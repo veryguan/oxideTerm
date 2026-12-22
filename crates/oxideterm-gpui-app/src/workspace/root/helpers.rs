@@ -805,6 +805,7 @@ impl WorkspaceApp {
                 if let Some(node) = self.ssh_nodes.get_mut(&disconnected_node_id) {
                     node.readiness = NodeReadiness::Disconnected;
                 }
+                self.clear_ssh_reconnect_waiting_for_node(&disconnected_node_id, cx);
             }
             self.push_event_log_entry(
                 WorkspaceEventSeverity::Warn,
@@ -823,6 +824,23 @@ impl WorkspaceApp {
             );
             self.persist_session_tree_snapshot();
             cx.notify();
+        } else {
+            let mut cleared = false;
+            for affected_node_id in &affected_nodes {
+                if !self
+                    .workspace_runtime
+                    .read(cx)
+                    .has_active_node_connect_work(affected_node_id)
+                {
+                    self.workspace_runtime.update(cx, |runtime, _cx| {
+                        runtime.remove_pending_ssh_terminal_opens_for_node(affected_node_id);
+                    });
+                    cleared |= self.clear_ssh_reconnect_waiting_for_node(affected_node_id, cx);
+                }
+            }
+            if cleared {
+                cx.notify();
+            }
         }
     }
 

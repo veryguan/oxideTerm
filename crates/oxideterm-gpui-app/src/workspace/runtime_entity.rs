@@ -701,6 +701,16 @@ impl WorkspaceRuntimeEntity {
         self.pending_ssh_terminal_opens.len() != before
     }
 
+    pub(in crate::workspace) fn has_pending_ssh_terminal_reconnect(
+        &self,
+        node_id: &NodeId,
+        session_id: TerminalSessionId,
+    ) -> bool {
+        self.pending_ssh_terminal_opens.iter().any(|pending| {
+            pending.node_id == *node_id && pending.reconnect_session_id == Some(session_id)
+        })
+    }
+
     pub(in crate::workspace) fn remove_pending_ssh_terminal_reconnect(
         &mut self,
         node_id: &NodeId,
@@ -769,13 +779,9 @@ impl WorkspaceRuntimeEntity {
         );
     }
 
-    pub(in crate::workspace) fn has_session_connection_work(&self, id: &NodeId) -> bool {
+    pub(in crate::workspace) fn has_active_node_connect_work(&self, id: &NodeId) -> bool {
         self.connecting_node_locks.contains(id)
             || self.node_transport_attempts.contains_key(id)
-            || self
-                .pending_ssh_terminal_opens
-                .iter()
-                .any(|open| open.node_id == *id)
             || self.connection_chain_contains(id)
             || self.has_active_reconnect_job(id)
             || self.pending_reconnect_node_ids.contains(id)
@@ -786,6 +792,14 @@ impl WorkspaceRuntimeEntity {
                 .any(|step| step.node_id == *id)
             || self.reconnect_pipeline_active_node.as_ref() == Some(id)
             || self.reconnect_requeue_tasks.contains_key(id)
+    }
+
+    pub(in crate::workspace) fn has_session_connection_work(&self, id: &NodeId) -> bool {
+        self.has_active_node_connect_work(id)
+            || self
+                .pending_ssh_terminal_opens
+                .iter()
+                .any(|open| open.node_id == *id)
     }
 
     pub(in crate::workspace) fn has_active_reconnect_job(&self, node_id: &NodeId) -> bool {
@@ -2008,6 +2022,9 @@ impl WorkspaceRuntimeEntity {
             self.abort_connection_chain_for_node(node_id, cx);
             self.unlock_connecting_node(node_id);
             self.reconnect_orchestrator.cancel(&node_id.0);
+            // Cancelled or disconnected nodes no longer have an in-flight attempt to
+            // fulfill queued terminal opens; drop them so waiting panes cannot stall.
+            self.remove_pending_ssh_terminal_opens_for_node(node_id);
         }
         if let Some(id) = cancelled_step {
             self.schedule_next_reconnect_cascade(&id, Duration::ZERO, cx);
