@@ -884,8 +884,10 @@ impl Render for TerminalPane {
                 this.handle_scroll(event, cx);
             }))
             .when(
-                self.scrollbar_drag.is_some() || self.horizontal_scrollbar_drag.is_some(),
-                |pane| pane.child(self.render_scrollbar_drag_capture(cx)),
+                self.scrollbar_drag.is_some()
+                    || self.horizontal_scrollbar_drag.is_some()
+                    || self.selecting,
+                |pane| pane.child(self.render_pointer_drag_capture(cx)),
             )
             .when_some(background_layer, |pane, background| pane.child(background))
             .when_some(background_scrim, |pane, scrim| pane.child(scrim))
@@ -1025,13 +1027,22 @@ impl Render for TerminalPane {
 }
 
 impl TerminalPane {
-    fn render_scrollbar_drag_capture(&self, cx: &Context<Self>) -> AnyElement {
+    fn render_pointer_drag_capture(&self, cx: &Context<Self>) -> AnyElement {
         let owner = cx.entity().downgrade();
-        // The initiating pane owns the drag until release, including over adjacent panes.
+        let cursor_style = if self.scrollbar_drag.is_some()
+            || self.horizontal_scrollbar_drag.is_some()
+        {
+            gpui::CursorStyle::ClosedHand
+        } else {
+            gpui::CursorStyle::IBeam
+        };
+        // The initiating pane owns scrollbar and text-selection drags until release,
+        // including when the pointer moves above/below the viewport or over adjacent
+        // panes, so drag-selection autoscroll continues receiving window coordinates.
         gpui::canvas(
             |_, _, _| (),
             move |_, _, window, _| {
-                window.set_window_cursor_style(gpui::CursorStyle::ClosedHand);
+                window.set_window_cursor_style(cursor_style);
                 let move_owner = owner.clone();
                 window.on_mouse_event(move |event: &MouseMoveEvent, phase, _, cx| {
                     if phase != gpui::DispatchPhase::Capture {
@@ -1041,6 +1052,7 @@ impl TerminalPane {
                         .update(cx, |pane, cx| {
                             if pane.scrollbar_drag.is_none()
                                 && pane.horizontal_scrollbar_drag.is_none()
+                                && !pane.selecting
                             {
                                 return false;
                             }
@@ -1074,6 +1086,7 @@ impl TerminalPane {
                         .update(cx, |pane, cx| {
                             if pane.scrollbar_drag.is_none()
                                 && pane.horizontal_scrollbar_drag.is_none()
+                                && !pane.selecting
                             {
                                 return false;
                             }

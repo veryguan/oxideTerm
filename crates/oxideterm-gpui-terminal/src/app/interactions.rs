@@ -2050,6 +2050,11 @@ impl TerminalPane {
             return;
         }
 
+        if self.selecting && event.pressed_button == Some(MouseButton::Left) {
+            self.update_selection_with_autoscroll(event.position, cx);
+            return;
+        }
+
         if mouse_mode(mode, event.modifiers.shift) {
             if self.command_gutter_contains(event.position) {
                 return;
@@ -2120,6 +2125,16 @@ impl TerminalPane {
         }
 
         let mode = self.terminal.lock().mode();
+        if self.selecting && event.button == MouseButton::Left {
+            self.finish_selection(event.position, cx);
+            if self.selection.is_some_and(|selection| selection.is_empty()) {
+                if !self.move_cursor_to_free_type_click(event.position, event.modifiers, mode, cx) {
+                    self.select_command_mark_at_position(event.position, mode, cx);
+                }
+            }
+            self.last_mouse_report_point = None;
+            return;
+        }
         if mouse_mode(mode, event.modifiers.shift) {
             let point = self.tmux_local_point(self.terminal_point_for_position(event.position));
             self.last_mouse_report_point = None;
@@ -2565,6 +2580,8 @@ fn terminal_selection_autoscroll_delta_rows(
 ) -> i32 {
     let distance = if position_y < top {
         f32::from(top - position_y)
+    } else if position_y <= top && top <= px(0.0) {
+        1.0
     } else if position_y > bottom {
         -f32::from(position_y - bottom)
     } else {
