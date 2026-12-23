@@ -224,7 +224,6 @@ impl WorkspaceApp {
             .update(cx, |session_manager, cx| {
                 session_manager.set_status(Some(message), cx);
             });
-        let _ = self.connection_store.mark_used(&saved_connection_id);
         self.persist_session_tree_snapshot();
         cx.notify();
     }

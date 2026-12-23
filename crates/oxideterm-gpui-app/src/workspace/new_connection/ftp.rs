@@ -27,11 +27,6 @@ impl WorkspaceApp {
     }
 
     pub(super) fn adopt_ftp_connection(&mut self, result: ConnectedFtp, cx: &mut Context<Self>) {
-        if result.saved {
-            let _ = self
-                .connection_store
-                .mark_ftp_profile_used(&result.profile.id);
-        }
         self.ftp_sessions.insert(
             result.profile.id.clone(),
             Arc::new(FtpRuntime::adopt(result.options, result.session)),

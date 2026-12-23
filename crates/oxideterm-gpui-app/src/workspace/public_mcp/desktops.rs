@@ -518,7 +518,6 @@ impl WorkspaceApp {
             }
         };
         let title = profile.label.clone();
-        let saved_profile_id = profile.id.clone();
         let tab_id = self.open_remote_desktop_tab_with_tunnel(
             profile,
             provider,
@@ -554,9 +553,6 @@ impl WorkspaceApp {
             title,
             observing_frames,
         );
-        let _ = self
-            .connection_store
-            .mark_remote_desktop_profile_used(&saved_profile_id);
         match self.public_mcp_desktop_projection(&request.client_ref, &desktop_ref, cx) {
             Ok(desktop) => finish_serialized(request, json!({ "desktop": desktop })),
             Err(error) => request.finish(ToolEnvelope::failed(error)),

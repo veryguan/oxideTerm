@@ -247,9 +247,6 @@ impl WorkspaceApp {
         profile_id: Option<String>,
         cx: &mut Context<Self>,
     ) {
-        if let Some(id) = &profile_id {
-            let _ = self.connection_store.mark_local_terminal_profile_used(id);
-        }
         self.tab_host.update(cx, |host, _| {
             if let Some(instance) = host.local_sessions.get_mut(&session_id) {
                 instance.profile_id = profile_id;

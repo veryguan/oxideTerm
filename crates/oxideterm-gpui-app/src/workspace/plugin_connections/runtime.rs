@@ -312,14 +312,14 @@ impl WorkspaceApp {
         let Some(instance) = args.get("instanceId").and_then(|v| v.as_str()) else {
             return;
         };
-        let Some((status, definition, old_tab, profile_id)) = self
+        let Some((status, definition, old_tab)) = self
             .plugin_entity
             .read(cx)
             .connections
             .sessions
             .get(instance)
             .filter(|s| s.plugin_id == plugin)
-            .map(|s| (s.status, s.definition.clone(), s.tab, s.profile_id.clone()))
+            .map(|s| (s.status, s.definition.clone(), s.tab))
         else {
             return;
         };
@@ -448,9 +448,6 @@ impl WorkspaceApp {
         });
         if !connected {
             self.close_plugin_connection_resource(plugin, instance, cx);
-        }
-        if connected {
-            let _ = self.connection_store.mark_plugin_profile_used(&profile_id);
         }
         cx.notify();
     }

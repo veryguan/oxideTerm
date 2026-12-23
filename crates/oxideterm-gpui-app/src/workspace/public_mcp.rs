@@ -504,7 +504,6 @@ impl WorkspaceApp {
             }
         };
         if let Some(node_id) = self.find_ready_ssh_node_for_saved_connection(&connection_id) {
-            let _ = self.connection_store.mark_used(&connection_id);
             self.public_mcp
                 .background()
                 .acquire_node_lease(request, node_id, connection_id, None);
@@ -521,8 +520,6 @@ impl WorkspaceApp {
                 return;
             }
         };
-        // An approved MCP attempt participates in the normal recent-connection ordering.
-        let _ = self.connection_store.mark_used(&connection_id);
         let mut chain = None;
         let node_id = if config
             .proxy_chain

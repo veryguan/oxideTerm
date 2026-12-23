@@ -219,8 +219,7 @@ impl WorkspaceApp {
                                 profile_id.to_string(),
                                 cx,
                             );
-                            let _ = self.connection_store.mark_ble_profile_used(profile_id);
-                                            }
+                        }
                         self.connections.flow.update(cx, |flow, cx| {
                             flow.finish_ble_form_open(form_id, None, &self.i18n, cx);
                         });

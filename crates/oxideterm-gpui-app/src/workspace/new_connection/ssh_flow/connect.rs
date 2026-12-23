@@ -87,11 +87,6 @@ impl WorkspaceApp {
         };
         let (primary, primary_path) = adopt(sftp.primary);
         let secondary = sftp.secondary.map(adopt);
-        if let Some(profile_id) = sftp.saved_profile_id {
-            let _ = self
-                .connection_store
-                .mark_standalone_sftp_profile_used(&profile_id);
-        }
         self.set_connection_status(None, cx);
         if let Some((secondary, secondary_path)) = secondary {
             self.open_standalone_sftp_pair_tab_surface(
@@ -562,12 +557,9 @@ impl WorkspaceApp {
                             self.register_terminal_saved_connection(
                                 session_id,
                                 oxideterm_terminal_triggers::SavedConnectionKind::Mosh,
-                                saved_profile_id.clone(),
+                                saved_profile_id,
                                 cx,
                             );
-                            let _ = self
-                                .connection_store
-                                .mark_mosh_profile_used(&saved_profile_id);
                         }
                         if let Some(token) = public_mcp_open_token {
                             self.complete_public_mcp_mosh_terminal_open(token, Ok(session_id), cx);

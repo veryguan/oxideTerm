@@ -285,7 +285,6 @@ impl WorkspaceApp {
                     .i18n
                     .t("modals.new_connection.remote_desktop_ssh_gateway_connect_failed"));
             }
-            let _ = self.connection_store.mark_used(&ssh_gateway_connection_id);
 
             let lease_id = uuid::Uuid::new_v4().to_string();
             let forwarding_service = self.forwarding_service.clone();

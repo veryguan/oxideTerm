@@ -13,27 +13,6 @@ pub(in crate::workspace) use oxideterm_gpui_connections::saved_auth::{
 };
 
 impl WorkspaceApp {
-    pub(in crate::workspace) fn mark_saved_connection_used_for_node(
-        &mut self,
-        node_id: &NodeId,
-        connection_id: &str,
-    ) {
-        let refresh_consent = self
-            .ssh_nodes
-            .get(node_id)
-            .and_then(|node| node.pending_auth_save_target.as_ref())
-            .zip(self.connection_store.get(connection_id))
-            .is_some_and(|(target, connection)| target.is_current(connection));
-        if matches!(self.connection_store.mark_used(connection_id), Ok(true))
-            && refresh_consent
-            && let Some(connection) = self.connection_store.get(connection_id)
-            && let Some(node) = self.ssh_nodes.get_mut(node_id)
-        {
-            // Recency touches change updated_at; preserve consent only after checking the previous record.
-            node.pending_auth_save_target = Some(SavedAuthSaveTarget::new(connection));
-        }
-    }
-
     pub(in crate::workspace) fn arm_saved_auth_save(
         &mut self,
         node_id: &NodeId,

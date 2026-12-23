@@ -1157,7 +1157,6 @@ impl WorkspaceApp {
                 .copied()
                 && self.focus_terminal_session(session_id, window, cx)
             {
-                let _ = self.connection_store.mark_used(&saved_connection_id);
                 self.maybe_open_sftp_after_terminal_open(
                     &node_id,
                     session_id,
@@ -1259,7 +1258,6 @@ impl WorkspaceApp {
                     .copied()
                     && self.focus_terminal_session(session_id, window, cx)
                 {
-                    let _ = self.connection_store.mark_used(&saved_connection_id);
                     self.maybe_open_sftp_after_terminal_open(
                         &existing_node_id,
                         session_id,
@@ -1433,7 +1431,6 @@ impl WorkspaceApp {
         if !self.focus_terminal_session(session_id, window, cx) {
             return false;
         }
-        let _ = self.connection_store.mark_used(saved_connection_id);
         true
     }
 
@@ -2161,9 +2158,6 @@ impl WorkspaceApp {
             if let Some(request) = save_after_open {
                 self.save_connection_after_terminal_open(request, cx);
             }
-            if let Some(connection_id) = mark_used_connection_id.as_deref() {
-                self.mark_saved_connection_used_for_node(&node_id, connection_id);
-            }
             return Ok(());
         }
         let target_has_parent = self
@@ -2306,9 +2300,6 @@ impl WorkspaceApp {
             }
             if let Some(save_request) = request.save_after_open {
                 self.save_connection_after_terminal_open(save_request, cx);
-            }
-            if let Some(connection_id) = request.mark_used_connection_id.as_deref() {
-                self.mark_saved_connection_used_for_node(&request.node_id, connection_id);
             }
             opened = true;
         }

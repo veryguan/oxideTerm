@@ -178,7 +178,6 @@ impl WorkspaceApp {
                     },
                 )
             });
-        let profile_id = id.to_owned();
         // bollard requires a Tokio context; the engine listing must run on the
         // workspace task runtime, not the GPUI background executor.
         let task_runtime = self.workspace_runtime.read(cx).task_runtime();
@@ -199,7 +198,7 @@ impl WorkspaceApp {
             let _ = workspace.update_in(cx, |this, window, cx| {
                 match resolved {
                     Ok(config) => {
-                        let opened = this.create_container_terminal_tab_for_connection(
+                        let _ = this.create_container_terminal_tab_for_connection(
                             config,
                             terminal_options,
                             title,
@@ -207,11 +206,6 @@ impl WorkspaceApp {
                             window,
                             cx,
                         );
-                        if opened.is_ok() && matches!(
-                            this.connection_store.mark_container_profile_used(&profile_id),
-                            Ok(true)
-                        ) {
-                                            }
                     }
                     Err(error) => {
                         this.standalone_connections.mark_attempt_error(&attempt_id);
@@ -268,8 +262,6 @@ impl WorkspaceApp {
                     id.to_owned(),
                     cx,
                 );
-                if mark_catalog_console_used(&mut self.connection_store, kind, id) {
-                            }
             }
             Err(error) => {
                 self.connections.session_manager.update(cx, |state, cx| {
@@ -347,7 +339,6 @@ impl WorkspaceApp {
                 return;
             }
         }
-        let _ = self.connection_store.mark_remote_desktop_profile_used(id);
     }
 
     pub(super) fn delete_selected_session_items(
